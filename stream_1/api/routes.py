@@ -1,15 +1,14 @@
-"""The routes of contract 5. The admin routes are scaffolds that return not_implemented."""
+"""The routes of contract 5."""
 
 from collections.abc import Iterator
-from typing import Annotated, Any, NoReturn
+from typing import Annotated, Any
 
 import psycopg
-from fastapi import APIRouter, Depends, Path, Query, Security
-from fastapi.security import APIKeyHeader
+from fastapi import APIRouter, BackgroundTasks, Depends, Path, Query
 from pydantic import BaseModel
 
-from stream_1.api import queries
-from stream_1.api.errors import ApiError, error_responses
+from stream_1.api import admin, queries
+from stream_1.api.errors import error_responses
 from stream_1.api.models import (
     AccuracyResponse,
     AlertsResponse,
@@ -29,12 +28,6 @@ from stream_1.common.db import connect
 
 router = APIRouter(prefix="/api/v1")
 
-# Declared as a security scheme, so the spec marks the header as needed for admin calls.
-# auto_error is off because the contract's own codes are used instead.
-admin_key = APIKeyHeader(
-    name="X-Admin-Key", auto_error=False, description="Compared with ADMIN_API_KEY"
-)
-
 ModelVersionQuery = Annotated[str | None, Query(description="A model version, such as rule-v1")]
 
 
@@ -50,13 +43,9 @@ def _spec(model: type[BaseModel], *codes: str, status: int = 200) -> dict[str, A
 def _scaffold(model: type[BaseModel], *codes: str, status: int = 200) -> dict[str, Any]:
     """Like _spec, with not_implemented declared too.
 
-    The GET routes no longer return it, but the frozen v1.0 spec declares it.
+    No route returns it any more, but the frozen v1.0 spec declares it.
     """
     return _spec(model, *codes, "not_implemented", status=status)
-
-
-def _not_implemented() -> NoReturn:
-    raise ApiError("not_implemented")
 
 
 def get_connection() -> Iterator[psycopg.Connection]:
@@ -144,7 +133,7 @@ def pipeline_runs(
 
 @router.post(
     "/admin/retrain",
-    dependencies=[Security(admin_key)],
+    dependencies=[Depends(admin.require_admin_key)],
     **_scaffold(
         RetrainResponse,
         "unauthorized",
@@ -154,14 +143,16 @@ def pipeline_runs(
         status=202,
     ),
 )
-def retrain(body: RetrainRequest | None = None) -> Any:
+def retrain(background: BackgroundTasks, body: RetrainRequest | None = None) -> RetrainResponse:
     """Train a candidate model in the background."""
-    _not_implemented()
+    run, month = admin.start_retrain(body.month if body else None)
+    background.add_task(admin.finish_retrain, run, month)
+    return RetrainResponse(pipeline_run_id=run.pipeline_run_id, month=month, status="running")
 
 
 @router.post(
     "/admin/promote/{model_version_id}",
-    dependencies=[Security(admin_key)],
+    dependencies=[Depends(admin.require_admin_key)],
     **_scaffold(
         ModelVersion,
         "unauthorized",
@@ -172,7 +163,8 @@ def retrain(body: RetrainRequest | None = None) -> Any:
     ),
 )
 def promote(
+    conn: Connection,
     model_version_id: Annotated[str, Path(description="The version to make active")],
-) -> Any:
+) -> ModelVersion:
     """Make a model version active. Also used to roll back."""
-    _not_implemented()
+    return admin.promote_version(conn, model_version_id)

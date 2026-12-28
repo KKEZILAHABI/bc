@@ -61,7 +61,7 @@ def _value(conn: psycopg.Connection, sql: str) -> Any:
     return row[0]
 
 
-def _latest_data_month(conn: psycopg.Connection) -> str | None:
+def latest_data_month(conn: psycopg.Connection) -> str | None:
     return _value(conn, "SELECT max(month) FROM prices_monthly")
 
 
@@ -80,7 +80,7 @@ def _active_version(conn: psycopg.Connection) -> str | None:
     )
 
 
-def _check_version(conn: psycopg.Connection, model_version_id: str | None) -> None:
+def check_version(conn: psycopg.Connection, model_version_id: str | None) -> None:
     """Raise model_version_not_found for an unknown version. None is allowed."""
     if model_version_id is None:
         return
@@ -93,7 +93,7 @@ def read_health(conn: psycopg.Connection) -> HealthResponse:
     return HealthResponse(
         status="ok",
         database="ok",
-        latest_data_month=_latest_data_month(conn),
+        latest_data_month=latest_data_month(conn),
         active_model_version_id=_active_version(conn),
     )
 
@@ -134,7 +134,7 @@ def read_alerts(
     conn: psycopg.Connection, month: str | None, model_version_id: str | None
 ) -> AlertsResponse:
     """One month's set: the shown set, or that of the given version."""
-    _check_version(conn, model_version_id)
+    check_version(conn, model_version_id)
     latest = _latest_scored_month(conn)
     month = month or latest
     found = _rows(
@@ -172,7 +172,7 @@ def read_alerts(
         {
             "month": month,
             "is_latest": month == latest,
-            "latest_data_month": _latest_data_month(conn),
+            "latest_data_month": latest_data_month(conn),
             "k": chosen["k"],
             "markets_reporting": chosen["markets"],
             "alerts_shown": len(alerts),
@@ -189,7 +189,7 @@ def read_alerts(
 
 def _last_matured_month(conn: psycopg.Connection) -> str | None:
     """The newest data month - 3, or null if no month up to then is scored."""
-    latest_data = _latest_data_month(conn)
+    latest_data = latest_data_month(conn)
     if latest_data is None:
         return None
     last = shift_month(latest_data, -LABEL_MONTHS)
@@ -205,7 +205,7 @@ def read_accuracy(
     conn: psycopg.Connection, window: int, model_version_id: str | None
 ) -> AccuracyResponse:
     """The alerts of the last matured months and of every later month, with their outcome."""
-    _check_version(conn, model_version_id)
+    check_version(conn, model_version_id)
     last_matured = _last_matured_month(conn)
     first = None if last_matured is None else shift_month(last_matured, 1 - window)
     found = _rows(
@@ -242,7 +242,7 @@ def read_accuracy(
 
 def read_evaluation(conn: psycopg.Connection, model_version_id: str | None) -> EvaluationResponse:
     """Every stored metric of a version, by default the active one."""
-    _check_version(conn, model_version_id)
+    check_version(conn, model_version_id)
     version = model_version_id or _active_version(conn)
     if version is None:
         raise ApiError("model_version_not_found", "No model version is active")

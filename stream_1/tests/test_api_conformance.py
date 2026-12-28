@@ -39,11 +39,8 @@ def test_read_routes(case: schemathesis.Case, seeded: None) -> None:
 
 @schema.include(method="POST").parametrize()
 @conformance
-def test_admin_routes_without_a_key(case: schemathesis.Case, seeded: None) -> None:
-    """The admin routes are scaffolds: their declared 503 not_implemented is the only 5xx allowed.
-
-    Move them to the full four checks when they are built.
-    """
-    response = case.call_and_validate(checks=SPEC_CHECKS)
-    if response.status_code >= 500:
-        assert response.json()["error"]["code"] == "not_implemented"
+def test_admin_routes_without_a_key(
+    case: schemathesis.Case, seeded: None, admin_api_key: str
+) -> None:
+    """Admin calls are enabled, but no request has the right key. test_api_admin.py uses it."""
+    case.call_and_validate(checks=[not_a_server_error, *SPEC_CHECKS])

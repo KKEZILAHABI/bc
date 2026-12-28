@@ -137,12 +137,6 @@ def test_examples_agree_with_their_own_counts() -> None:
 # --- the routes ---
 
 
-@pytest.mark.parametrize(("method", "path"), [key for key in CONTRACT if key[0] == "post"])
-def test_admin_routes_are_not_implemented_yet(client: TestClient, method: str, path: str) -> None:
-    url = path.format(market_id=5671, model_version_id="rule-v1")
-    assert_error(client.request(method, "/api/v1" + url), 503, "not_implemented")
-
-
 def test_health_with_an_empty_database(client: TestClient) -> None:
     response = client.get("/api/v1/health")
     assert response.status_code == 200
@@ -197,8 +191,8 @@ def test_bad_parameters(client: TestClient, url: str) -> None:
 
 
 @pytest.mark.parametrize("body", ['{"month": "September"}', "{not json"])
-def test_bad_body(client: TestClient, body: str) -> None:
-    headers = {"Content-Type": "application/json"}
+def test_bad_body(client: TestClient, admin_api_key: str, body: str) -> None:
+    headers = {"Content-Type": "application/json", "X-Admin-Key": admin_api_key}
     response = client.post("/api/v1/admin/retrain", content=body, headers=headers)
     assert_error(response, 422, "invalid_request")
 
