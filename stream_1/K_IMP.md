@@ -394,3 +394,47 @@ Details the documents leave open, read as follows. Object if one is wrong.
 * Jilton: run P7. The API can now read real rows from every table.
 * Nehemiah: `evaluate` gets only the months a version has a set for. Offline results come in with `import-evaluation`.
 * Dan: `train_model` gets rows with a 0 or 1 label only, and must return model `xgboost` and write the artifact to the given path. `model_predict` gets only the rows that the gate sends to `model`.
+
+# ===== [P7] READ ENDPOINTS ON REAL DATA: DONE =====
+
+28 December 2026, branch `s1/api-read`
+
+**Built**
+
+* `stream_1/api/queries.py`: the reads behind all nine GET routes. No route, parameter or response model changed, and `contracts/openapi.json` is unchanged.
+* The shown set and K come from one SQL fragment, from stored rows only, as in contract 2.
+* Every GET route returns 503 `database_unavailable` when the database is down, health included.
+
+**Tests**
+
+* ruff clean. Full suite in the container: 325 tests, 322 passed, 3 skipped (the mock was not running). The three mock tests passed in a separate run with the mock on. Run as four parts side by side, each with its own test database.
+* `test_api_read.py`: every GET route on a small seeded database (`api_seed.py`) and on an empty one, with every error the GET routes can return.
+* `test_api_conformance.py`: Schemathesis, 25 examples per endpoint. The nine GET routes pass all four checks. The two admin routes pass three; for "no server error" they are allowed only their 503 `not_implemented`, until they are built.
+* Checked by hand in a throwaway compose project on a clean volume: alerts for 2026-09 returns Kibuye (Kisumu) as the one alert, with Eldoret town and Kangemi not scored. With its database stopped, health and alerts return 503.
+
+**Stubs in use**
+
+* None new. The two admin routes still return `not_implemented`. The main database has `rule-v1` sets only.
+
+**Notes**
+
+* The GET routes never return `not_implemented` now, but still declare it, because removing it changes the frozen spec (open since P3).
+* The test that all routes are not implemented now covers the admin routes only. The API tests that would have read the main database now use the test database.
+* With the database container stopped, the 503 takes about 7 seconds, because the host name `db` must first fail to resolve.
+
+Details the documents leave open, read as follows. Object if one is wrong.
+
+* A scored month is one with a set of any version, also a set with unscored markets only (2024-02 for the rule). `is_latest` and the default month use it, whatever version is asked for. So a version without a set in that month gives `month_not_scored`.
+* `markets_reporting` in alerts counts the stored rows of the set, like K, so a late price does not change it.
+* `replayed` is true only for trigger `backfill`, not for `manual`.
+* Accuracy: `last_matured_month` is the newest data month - 3, `latest_month` is the newest scored month. If no scored month is matured, the first two months are null and every scored month is covered.
+* An alert without a row in `outcomes` is `pending`; with a null label it is `no_data`.
+* A market without any price is left out of `/markets`, which requires a first and a last month. Its price list is empty.
+* `/alerts` on an empty database returns 404 `month_not_scored`.
+
+**NEXT STEPS**
+
+* Jilton: run `docker compose up -d --force-recreate api` once, so that the running API uses the new code. Nothing has been pushed.
+* Jilton: run P8. When the admin routes are built, move them to all four Schemathesis checks.
+* Jilton: decide whether `not_implemented` leaves the spec, under the contract change rule.
+* Jack: the real API on port 8000 now answers every GET route with the same spec as the mock.

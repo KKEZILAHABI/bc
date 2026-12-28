@@ -1,7 +1,6 @@
 """The API's routes, errors, examples and exported spec against contract 5."""
 
 import json
-from collections.abc import Iterator
 from typing import Any
 
 import httpx
@@ -70,21 +69,8 @@ def expected_codes(path: str, codes: set[str]) -> set[str]:
 
 
 @pytest.fixture
-def client() -> TestClient:
-    return TestClient(app)
-
-
-@pytest.fixture
 def spec() -> dict[str, Any]:
     return json.loads(OPENAPI_FILE.read_text(encoding="utf-8"))
-
-
-@pytest.fixture
-def test_connection(db: psycopg.Connection) -> Iterator[psycopg.Connection]:
-    """Make the app use the test database."""
-    app.dependency_overrides[get_connection] = lambda: db
-    yield db
-    app.dependency_overrides.clear()
 
 
 def assert_error(response: httpx.Response, status: int, code: str) -> None:
@@ -151,15 +137,13 @@ def test_examples_agree_with_their_own_counts() -> None:
 # --- the routes ---
 
 
-@pytest.mark.parametrize(("method", "path"), [key for key in CONTRACT if key[1] != "/health"])
-def test_routes_are_not_implemented_yet(client: TestClient, method: str, path: str) -> None:
+@pytest.mark.parametrize(("method", "path"), [key for key in CONTRACT if key[0] == "post"])
+def test_admin_routes_are_not_implemented_yet(client: TestClient, method: str, path: str) -> None:
     url = path.format(market_id=5671, model_version_id="rule-v1")
     assert_error(client.request(method, "/api/v1" + url), 503, "not_implemented")
 
 
-def test_health_with_an_empty_database(
-    client: TestClient, test_connection: psycopg.Connection
-) -> None:
+def test_health_with_an_empty_database(client: TestClient) -> None:
     response = client.get("/api/v1/health")
     assert response.status_code == 200
     assert response.json() == {
@@ -170,27 +154,25 @@ def test_health_with_an_empty_database(
     }
 
 
-def test_health_reports_the_newest_month(
-    client: TestClient, test_connection: psycopg.Connection
-) -> None:
-    test_connection.execute(
+def test_health_reports_the_newest_month(client: TestClient, db: psycopg.Connection) -> None:
+    db.execute(
         "INSERT INTO markets (market_id, name, latitude, longitude)"
         " VALUES (5671, 'Kibuye (Kisumu)', -0.09, 34.77)"
     )
-    test_connection.execute(
+    db.execute(
         "INSERT INTO prices_monthly (market_id, month, price_kes_per_kg)"
         " VALUES (5671, '2026-08', 45.2), (5671, '2026-09', 48.9)"
     )
     assert client.get("/api/v1/health").json()["latest_data_month"] == "2026-09"
 
 
-def test_health_when_the_database_is_down(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
+@pytest.mark.parametrize("path", [path for method, path in CONTRACT if method == "get"])
+def test_database_is_down(monkeypatch: pytest.MonkeyPatch, path: str) -> None:
     monkeypatch.setenv("DATABASE_URL", "postgresql://nobody:nothing@127.0.0.1:1/none")
     get_settings.cache_clear()
     try:
-        assert_error(client.get("/api/v1/health"), 503, "database_unavailable")
+        response = TestClient(app).get("/api/v1" + path.format(market_id=5671))
+        assert_error(response, 503, "database_unavailable")
     finally:
         get_settings.cache_clear()
 
@@ -250,8 +232,10 @@ def test_unknown_error_hides_its_details_and_is_logged(caplog: pytest.LogCapture
 # --- CORS ---
 
 
-def test_only_listed_origins_are_allowed() -> None:
-    client = TestClient(create_app(f"{ORIGIN}, http://localhost:5173"))
+def test_only_listed_origins_are_allowed(db: psycopg.Connection) -> None:
+    listed = create_app(f"{ORIGIN}, http://localhost:5173")
+    listed.dependency_overrides[get_connection] = lambda: db
+    client = TestClient(listed)
     header = "access-control-allow-origin"
     for origin in (ORIGIN, "http://localhost:5173"):
         response = client.get("/api/v1/markets", headers={"Origin": origin})
