@@ -28,7 +28,15 @@ Then open http://localhost:8000/docs.
 | web (profile `web`) | 5180 | `WEB_PORT` |
 | mock (profile `mock`) | 4010 | `MOCK_PORT` |
 
-The `web` service needs Stream 4, and the `mock` service needs `contracts/openapi.json`. Neither exists yet.
+The `web` service needs Stream 4, which does not exist yet.
+
+## Mock API
+
+```bash
+docker compose --profile mock up -d mock
+```
+
+It serves the examples in `contracts/openapi.json` at http://localhost:4010/api/v1, for example http://localhost:4010/api/v1/alerts.
 
 ## Tests
 
@@ -36,6 +44,8 @@ The `web` service needs Stream 4, and the `mock` service needs `contracts/openap
 docker compose run --rm api ruff check .
 docker compose run --rm api pytest
 ```
+
+The three mock tests are skipped unless the mock is running.
 
 ## Branches
 

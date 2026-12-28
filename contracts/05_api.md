@@ -9,12 +9,14 @@ Every error has the shape `error: { code, message }`.
 | HTTP | Codes |
 | :-- | :-- |
 | 401 | unauthorized |
-| 404 | market_not_found, month_not_scored, model_version_not_found |
+| 404 | market_not_found, month_not_scored, model_version_not_found, not_found (unknown URL) |
+| 405 | method_not_allowed (wrong HTTP method) |
 | 409 | already_active, train_in_progress |
 | 422 | invalid_request |
+| 500 | internal_error |
 | 503 | database_unavailable, admin_disabled, not_implemented (scaffold only) |
 
-Every route declares the error codes it can return, so the spec lists them.
+Every route declares the error codes it can return, so the spec lists them. `internal_error` is declared on every route. `not_found` and `method_not_allowed` belong to no route, so the spec does not list them.
 
 ## Read endpoints
 
