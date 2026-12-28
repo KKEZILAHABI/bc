@@ -4,6 +4,8 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 
+import psycopg
+
 from stream_1.common.db import connect
 
 
@@ -16,20 +18,29 @@ class Run:
     data_checksum: str | None = None
 
 
+def insert_run(conn: psycopg.Connection, month: str, step: str, trigger: str) -> Run:
+    """Log a step as running. The caller owns the transaction."""
+    row = conn.execute(
+        "INSERT INTO pipeline_runs (month, step, trigger, started_at, status)"
+        " VALUES (%s, %s, %s, now(), 'running') RETURNING pipeline_run_id",
+        (month, step, trigger),
+    ).fetchone()
+    assert row is not None
+    return Run(row[0])
+
+
 @contextmanager
-def record_run(month: str, step: str, trigger: str, url: str | None = None) -> Iterator[Run]:
+def record_run(
+    month: str, step: str, trigger: str, url: str | None = None, run: Run | None = None
+) -> Iterator[Run]:
     """Log a step as running, then with its final status; an error is logged and raised again.
 
     The row has its own transactions, so it survives when the step's transaction rolls back.
+    With run, that row is already logged as running and is only finished here.
     """
-    with connect(url) as conn:
-        row = conn.execute(
-            "INSERT INTO pipeline_runs (month, step, trigger, started_at, status)"
-            " VALUES (%s, %s, %s, now(), 'running') RETURNING pipeline_run_id",
-            (month, step, trigger),
-        ).fetchone()
-    assert row is not None
-    run = Run(row[0])
+    if run is None:
+        with connect(url) as conn:
+            run = insert_run(conn, month, step, trigger)
     try:
         yield run
         if run.status is None:

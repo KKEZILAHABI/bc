@@ -107,3 +107,14 @@ def pipeline_url(fresh_database_url: str, monkeypatch: pytest.MonkeyPatch) -> It
     yield fresh_database_url
     monkeypatch.undo()
     get_settings.cache_clear()
+
+
+@pytest.fixture
+def admin_api_key(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
+    """Enable the admin calls with a key that is used only in tests."""
+    key = "test-admin-key"
+    monkeypatch.setenv("ADMIN_API_KEY", key)
+    get_settings.cache_clear()
+    yield key
+    monkeypatch.undo()
+    get_settings.cache_clear()

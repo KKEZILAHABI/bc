@@ -1,6 +1,6 @@
 # Stream 1: data, database, pipeline, API and scheduler
 
-Owner: Jilton. The database tables, the API contract, all pipeline commands and the GET routes of the API are built. The two admin routes are not.
+Owner: Jilton. The database tables, the API contract, all pipeline commands and all routes of the API are built.
 
 | Path | Holds |
 | :-- | :-- |
@@ -10,7 +10,7 @@ Owner: Jilton. The database tables, the API contract, all pipeline commands and 
 | `adapters/` | Picks the stub or the real Stream 2 and Stream 3 functions |
 | `stubs/` | Stand-ins for Streams 2 and 3 |
 | `pipeline/` | The command line and one module per command |
-| `api/` | The FastAPI app. The GET routes read the database (`queries.py`); the two admin routes return 503 `not_implemented` |
+| `api/` | The FastAPI app. The GET routes read the database (`queries.py`); the two admin routes retrain and promote (`admin.py`) |
 | `data/raw/` | Pinned CSVs, their checksums and source |
 | `tests/` | All tests |
 
@@ -40,6 +40,15 @@ Setup, ports and the test commands are in the root `README.md`. Environment vari
 `outcomes`, `score`, `evaluate` and `train` end as `skipped` if month M has no stored price. `run`, `backfill` and `bootstrap` share one lock: a second one stops with a message and exit code 1.
 
 `ingest` ends as `success` (rows added), `skipped` (nothing new), `waiting` (M is not in the file yet; not an error) or `failed` (exit code 1, reason in `pipeline_runs.error`).
+
+## Admin calls
+
+Both need the header `X-Admin-Key` with the value of `ADMIN_API_KEY` from `.env`. If that is empty, they return 503 `admin_disabled`. After changing it, run `docker compose up -d --force-recreate api`.
+
+| Call | What it does |
+| :-- | :-- |
+| `POST /api/v1/admin/retrain`, optional body `{"month": "2026-09"}` | Runs `train` in the background of the API container and returns 202 at once. Follow it in `GET /api/v1/pipeline-runs`. 409 if a training run started less than 30 minutes ago and is still running |
+| `POST /api/v1/admin/promote/{model_version_id}` | Runs `promote`. Also rolls back |
 
 ## Schedule
 

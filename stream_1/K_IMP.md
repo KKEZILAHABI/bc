@@ -438,3 +438,46 @@ Details the documents leave open, read as follows. Object if one is wrong.
 * Jilton: run P8. When the admin routes are built, move them to all four Schemathesis checks.
 * Jilton: decide whether `not_implemented` leaves the spec, under the contract change rule.
 * Jack: the real API on port 8000 now answers every GET route with the same spec as the mock.
+
+# ===== [P8] PROTECTED RETRAIN AND PROMOTE: DONE =====
+
+28 December 2026, branch `s1/api-admin`
+
+**Built**
+
+* `stream_1/api/admin.py`: the key check, retrain and promote. They reuse `train` and `promote` of the pipeline. `contracts/openapi.json` is unchanged.
+* The key is compared in constant time and never logged. An empty `ADMIN_API_KEY` gives 503 `admin_disabled`, whatever key is sent.
+* Retrain logs its `pipeline_runs` row (trigger `api`) before it answers, so the response has the ID. It then trains in the background of the API container, and the row ends as `success`, `skipped` or `failed`.
+* The check for a running training and the insert of the row are one step under a database lock, so two simultaneous calls cannot both start.
+* `record_run` and `train` accept a row that is already logged. The commands behave as before.
+
+**Tests**
+
+* ruff clean. Full suite in the container: 358 tests, 355 passed, 3 skipped (the mock was not running). Run as three parts side by side, each with its own test database.
+* `test_api_admin.py`: both routes with a key, and every case in the prompt.
+* `test_api_conformance.py`: the admin routes now pass all four Schemathesis checks, without a key as in DEVOPS section D.
+* The test that the admin routes are not implemented is removed, because they are built. `test_bad_body` now sends a key.
+* Checked by hand on a real server with a throwaway database and a training slowed to 5 seconds: retrain answers at once, a second call gives 409, and the row is finished also when the client disconnects or the server is asked to stop during the training.
+
+**Stubs in use**
+
+* None new. `train_model` is still fake, so a retrain now registers a `stub-` candidate.
+
+**Notes**
+
+* No route returns `not_implemented` now, but it is still declared, because removing it changes the frozen spec (open since P3).
+* If the API container is killed during a training, or the database is down when it ends, the row stays `running`. It stops blocking after 30 minutes.
+
+Details the documents leave open, read as follows. Object if one is wrong.
+
+* Retrain without a month on a database without prices returns 422 `invalid_request`, because there is no default month. No row is logged.
+* A month without prices is accepted with 202, and its row ends as `skipped`, like the `train` command.
+* A training started by command also blocks a retrain. A retrain never blocks the command.
+* A body that is not JSON gives 422 before the key is checked, because FastAPI reads the body first. Nothing runs.
+
+**NEXT STEPS**
+
+* Jilton: set `ADMIN_API_KEY` in `.env`, then run `docker compose up -d --force-recreate api` once, so that the running API uses the new code. Nothing has been pushed.
+* Jilton: do not promote a stub version on the main database; `rule-v1` stays active until I2.
+* Jilton: decide whether `not_implemented` leaves the spec, under the contract change rule.
+* Dan: a retrain runs `train_model` inside the API container. With `STREAM3_IMPL=real` it registers an `xgb-` candidate.

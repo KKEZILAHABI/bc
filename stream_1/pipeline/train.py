@@ -11,7 +11,7 @@ from stream_1.common.months import shift_month
 from stream_1.common.settings import get_settings
 from stream_1.pipeline import versions
 from stream_1.pipeline.outcomes import LABEL_MONTHS
-from stream_1.pipeline.runs import record_run
+from stream_1.pipeline.runs import Run, record_run
 from stream_1.pipeline.stored import (
     month_is_stored,
     prices_checksum,
@@ -30,10 +30,14 @@ def train(
     trigger: str = "manual",
     url: str | None = None,
     models_dir: Path | None = None,
+    run: Run | None = None,
 ) -> str | None:
-    """Train one version. Returns its ID, also if it existed; None if the month has no prices."""
+    """Train one version. Returns its ID, also if it existed; None if the month has no prices.
+
+    run is a row that the caller has already logged as running, as the API does.
+    """
     version_id = None
-    with record_run(month, "train", trigger, url) as run:
+    with record_run(month, "train", trigger, url, run) as run:
         with connect(url) as conn:
             if month_is_stored(conn, month):
                 prices = read_prices(conn, month)
