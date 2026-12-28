@@ -82,3 +82,17 @@ def fresh_database_url(empty_database_url: str) -> str:
     """URL of the test database with empty tables, for code that commits."""
     migrate(empty_database_url)
     return empty_database_url
+
+
+@pytest.fixture
+def pipeline_url(fresh_database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
+    """Empty tables that are also the main database of the commands, with stubs and pinned data."""
+    monkeypatch.setenv("DATABASE_URL", fresh_database_url)
+    monkeypatch.setenv("DATA_SOURCE", "pinned")
+    monkeypatch.setenv("STREAM2_IMPL", "stub")
+    monkeypatch.setenv("STREAM3_IMPL", "stub")
+    monkeypatch.setenv("GIT_SHA", "test")
+    get_settings.cache_clear()
+    yield fresh_database_url
+    monkeypatch.undo()
+    get_settings.cache_clear()

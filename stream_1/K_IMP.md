@@ -344,3 +344,53 @@ Where the contracts leave a detail open, the stubs read them as follows. Nehemia
 * Jilton: decide the month of the ingest row for `run --scheduled` before the prompt that builds it (still open from P4). Then run P6.
 * Nehemiah: start from `contracts/samples/prices.parquet` and `markets.parquet`; compare your functions with `stream2_stub.py`; check files with `validate-handoff`.
 * Dan: use `contracts/samples/features.parquet` until Stream 2 publishes its own; compare your gate and top-K with `stream3_stub.py`.
+
+# ===== [P6] MONTHLY PIPELINE, BACKFILL AND SCHEDULE: DONE =====
+
+28 December 2026, branch `s1/pipeline`
+
+**Built**
+
+* Steps: `outcomes`, `score`, `evaluate`, `train`. Each is one transaction, plus its `pipeline_runs` row.
+* Model commands: `promote`, `import-model`, `import-evaluation`.
+* Chains: `run --month`, `run --scheduled`, `backfill`, `bootstrap`, under one advisory lock.
+* `stream_1/pipeline/crontab`: `run --scheduled` every day at 06:00 Nairobi time. The pipeline container now runs migrate, bootstrap, then supercronic.
+* Stream 2 and 3 functions are reached only through the adapters.
+
+**Decisions by Jilton in this task**
+
+* `run --scheduled`: the ingest row gets the month after the newest stored one (the current Nairobi month if nothing is stored), with status `success` if rows were added, otherwise `waiting`. This closes the item open since P4.
+* A version is evaluated only over the months it has a set for, not over the whole window.
+* `outcomes`, `evaluate` and `train` end as `skipped` if month M has no stored price, like `score`.
+* `score` also refuses the reverse mismatch: a version that is not a stub while `STREAM3_IMPL` is `stub`.
+
+**Tests**
+
+* ruff clean. Full suite in the container: 271 tests, 268 passed, 3 skipped (the mock was not running). Run as four parts side by side, each with its own test database.
+* The full test on the pinned data (bootstrap, train 2025-03, promote, backfill 2025-03 to 2026-09) passes every check in the prompt.
+* Checked by hand in a throwaway compose project on a clean volume: migrate, bootstrap (under a minute) and supercronic start, and `run --scheduled` ends as `waiting`. The 06:00 trigger itself was not waited for.
+
+**Stubs in use**
+
+* None new. `model_predict` and `train_model` are still fake, so every live set made now has a `stub-` version. The pipeline service no longer sleeps.
+
+**Notes**
+
+Details the documents leave open, read as follows. Object if one is wrong.
+
+* A window is 12 or 6 calendar months. 2023-11 has no price anywhere, so windows over it hold one month less (`n_months`).
+* In 2024-02 no market can be scored by the rule, because of that gap. The month still counts for `rule-v1`: its spikes are missed ones (section 3, row 8).
+* `evaluate` cannot see the version, so Stream 1 sets `brier` to null for `rule-v1`.
+* `train` passes only labelled rows to `train_model`. `n_rows`, `n_positive` and `best_iteration` are printed but not stored, because contract 2 has no column for them.
+* `import-model` takes `--path`, `--training-window` and `--params-path`. It builds the ID as `train` does, with M = training end + 3 and the stored prices, so a second artifact for the same data and code is refused. It writes no `pipeline_runs` row, and neither do `promote` and `import-evaluation`.
+* `import-evaluation` does not add `lift_over_rule`.
+* The ingest row of `bootstrap` has trigger `backfill`.
+* The version ID contains `GIT_SHA`, which is `dev` unless the image is built with it. Then a code change alone does not give a new ID, and `train` is skipped.
+* If `bootstrap` is interrupted after its ingest, it does nothing the next time, because prices are stored. `run --scheduled` then continues after the last evaluated month, or from 2006 if none was evaluated. `backfill` repairs it by hand.
+
+**NEXT STEPS**
+
+* Jilton: run `docker compose up -d --force-recreate api pipeline` once. The pipeline container then bootstraps the main database, which is still empty, and starts the schedule. Do not promote a stub version there; `rule-v1` stays active until I2.
+* Jilton: run P7. The API can now read real rows from every table.
+* Nehemiah: `evaluate` gets only the months a version has a set for. Offline results come in with `import-evaluation`.
+* Dan: `train_model` gets rows with a 0 or 1 label only, and must return model `xgboost` and write the artifact to the given path. `model_predict` gets only the rows that the gate sends to `model`.

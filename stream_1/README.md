@@ -1,6 +1,6 @@
 # Stream 1: data, database, pipeline, API and scheduler
 
-Owner: Jilton. This is a first version; the database tables, the API contract and the commands below are built; the other pipeline commands are not.
+Owner: Jilton. The database tables, the API contract and all pipeline commands are built. The API routes that read the results are not.
 
 | Path | Holds |
 | :-- | :-- |
@@ -25,8 +25,25 @@ Setup, ports and the test commands are in the root `README.md`. Environment vari
 | `ingest --month M [--source pinned\|hdx]` | Loads new prices for months up to M, and prints what was kept, dropped and added. The source defaults to `DATA_SOURCE`. Stored prices are never changed. Safe to repeat | `docker compose run --rm api python -m stream_1.pipeline ingest --month 2026-09 --source pinned` |
 | `export-samples` | Writes `prices`, `markets` and `features` (with label) to `contracts/samples/` from the pinned CSV. Run it if the pinned file changes; a test fails if the samples differ | `docker compose run --rm api python -m stream_1.pipeline export-samples` |
 | `validate-handoff --kind K --path FILE` | Checks a Parquet file against contract 4 and lists every broken rule (exit code 1). Kinds: `prices`, `markets`, `features`, `predictions`, `evaluation_results` | `docker compose run --rm api python -m stream_1.pipeline validate-handoff --kind features --path contracts/samples/features.parquet` |
+| `outcomes --month M` | Judges every market-month up to M-3 that has no 0 or 1 yet, using prices up to M | `docker compose run --rm api python -m stream_1.pipeline outcomes --month 2026-09` |
+| `score --month M` | Stores the `rule-v1` set and, from training end + 3, the set of the active version. A stored set is never changed. Stub versions need `STREAM3_IMPL=stub`, all others `real` | `docker compose run --rm api python -m stream_1.pipeline score --month 2026-09` |
+| `evaluate --month M` | Metrics for the 12 and 6 months ending at M-3, whole and as `_febmar` and `_rest`, and the data health of M | `docker compose run --rm api python -m stream_1.pipeline evaluate --month 2026-09` |
+| `train --month M` | Trains on months up to M-3, writes `/models/<id>.json` and registers a candidate | `docker compose run --rm api python -m stream_1.pipeline train --month 2025-03` |
+| `promote --model-version-id ID` | Prints the newest 12 month metrics of both versions, then makes ID active. Also rolls back | `docker compose run --rm api python -m stream_1.pipeline promote --model-version-id rule-v1` |
+| `import-model --path F --training-window A..B --params-path P` | Registers a native XGBoost JSON model trained offline, with a JSON object of parameters | `docker compose run --rm api python -m stream_1.pipeline import-model --path model.json --training-window 2006-01..2024-12 --params-path params.json` |
+| `import-evaluation --path F [--xgb-version ID]` | Loads an evaluation_results Parquet file. `--xgb-version` is needed if it has `xgboost` rows | `docker compose run --rm api python -m stream_1.pipeline import-evaluation --path results.parquet --xgb-version ID` |
+| `run --month M` | ingest, outcomes, score, evaluate. Stops at the first failure (exit code 1), or after ingest if M is `waiting` (exit code 0) | `docker compose run --rm api python -m stream_1.pipeline run --month 2026-09` |
+| `run --scheduled` | Ingests everything new, then processes every stored month after the last successful `evaluate` | `docker compose run --rm api python -m stream_1.pipeline run --scheduled` |
+| `backfill --from A --to B` | Replays outcomes, score and evaluate for each stored month, marked as `backfill` | `docker compose run --rm api python -m stream_1.pipeline backfill --from 2025-03 --to 2026-09` |
+| `bootstrap` | Only if no price is stored: ingests the pinned file and backfills 2021-01 to 2026-09 | `docker compose run --rm api python -m stream_1.pipeline bootstrap` |
+
+`outcomes`, `score`, `evaluate` and `train` end as `skipped` if month M has no stored price. `run`, `backfill` and `bootstrap` share one lock: a second one stops with a message and exit code 1.
 
 `ingest` ends as `success` (rows added), `skipped` (nothing new), `waiting` (M is not in the file yet; not an error) or `failed` (exit code 1, reason in `pipeline_runs.error`).
+
+## Schedule
+
+The pipeline container runs `migrate`, `bootstrap`, then supercronic with `pipeline/crontab`: `run --scheduled` every day at 06:00 Nairobi time. Most days it finds nothing and logs `waiting`. The ingest row of a scheduled run carries the month after the newest stored one. Read the log with `docker compose logs pipeline`.
 
 ## Stubs and real functions
 

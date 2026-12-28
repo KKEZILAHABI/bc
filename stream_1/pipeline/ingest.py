@@ -3,6 +3,8 @@
 import logging
 import math
 from dataclasses import dataclass
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import httpx
 import pandas as pd
@@ -18,6 +20,7 @@ logger = logging.getLogger(__name__)
 
 # HDX rows older than this many months before the latest stored month are not inserted
 HDX_WINDOW_MONTHS = 3
+TIMEZONE = ZoneInfo("Africa/Nairobi")
 
 
 @dataclass(frozen=True)
@@ -39,12 +42,47 @@ def ingest(
     transport: httpx.BaseTransport | None = None,
 ) -> IngestResult:
     """Load months up to the given month, and log the step in pipeline_runs."""
+    return _ingest(month, month, source, trigger, url, transport)
+
+
+def ingest_everything_new(
+    source: str,
+    *,
+    trigger: str,
+    url: str | None = None,
+    transport: httpx.BaseTransport | None = None,
+) -> IngestResult:
+    """Load every new month, without an upper limit.
+
+    The log row gets the month the system was waiting for: the one after the newest stored
+    month, or the current month if nothing is stored. Its status is success or waiting.
+    """
+    return _ingest(_awaited_month(url), None, source, trigger, url, transport)
+
+
+def _awaited_month(url: str | None) -> str:
+    with connect(url) as conn:
+        row = conn.execute("SELECT max(month) FROM prices_monthly").fetchone()
+    if row is None or row[0] is None:
+        return datetime.now(TIMEZONE).strftime("%Y-%m")
+    return shift_month(row[0], 1)
+
+
+def _ingest(
+    month: str,
+    up_to: str | None,
+    source: str,
+    trigger: str,
+    url: str | None,
+    transport: httpx.BaseTransport | None,
+) -> IngestResult:
+    """Load months up to a limit, or all months if there is none. The month is for the log."""
     with record_run(month, "ingest", trigger, url) as run:
         raw = load_pinned() if source == "pinned" else load_hdx(transport)
         run.data_checksum = raw.checksum
         data = clean(raw.table(), load_markets())
         with connect(url) as conn:
-            result = _write(conn, data, month, limit_history=source == "hdx")
+            result = _write(conn, data, up_to, limit_history=source == "hdx")
         run.status = result.status
     logger.info("ingest %s: revisions ignored: %d", month, result.revisions_ignored)
     _print_summary(month, source, data, result)
@@ -52,10 +90,12 @@ def ingest(
 
 
 def _write(
-    conn: psycopg.Connection, data: CleanData, month: str, *, limit_history: bool
+    conn: psycopg.Connection, data: CleanData, up_to: str | None, *, limit_history: bool
 ) -> IngestResult:
     """Insert the market-months that are not stored yet. Stored prices are never changed."""
-    prices = data.prices[data.prices["month"] <= month]
+    prices = data.prices
+    if up_to is not None:
+        prices = prices[prices["month"] <= up_to]
     stored = {
         (market_id, stored_month): price
         for market_id, stored_month, price in conn.execute(
@@ -77,11 +117,15 @@ def _write(
             new_rows.append((row.market_id, row.month, row.price_kes_per_kg))
     _insert(conn, data.markets, new_rows)
 
-    in_file = month in set(prices["month"])
-    if in_file and not new_rows and month not in stored_months:
-        logger.warning("ingest: %s is older than %s, outside the HDX window", month, oldest)
+    if up_to is None:
+        status = "success" if new_rows else "waiting"
+    else:
+        in_file = up_to in set(prices["month"])
+        if in_file and not new_rows and up_to not in stored_months:
+            logger.warning("ingest: %s is older than %s, outside the HDX window", up_to, oldest)
+        status = _status(in_file, up_to in stored_months, len(new_rows))
     return IngestResult(
-        status=_status(in_file, month in stored_months, len(new_rows)),
+        status=status,
         market_months_added=len(new_rows),
         months_added=len({new_month for _, new_month, _ in new_rows}),
         revisions_ignored=revisions,
