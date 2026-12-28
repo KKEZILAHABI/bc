@@ -1,0 +1,15 @@
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+.venv/
+venv/
+
+# Notebooks and Node
+.ipynb_checkpoints/
+node_modules/
