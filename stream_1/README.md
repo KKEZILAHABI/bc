@@ -1,6 +1,6 @@
 # Stream 1: data, database, pipeline, API and scheduler
 
-Owner: Jilton. This is a first version; the database tables and the `migrate` command are built, the other pipeline commands are not.
+Owner: Jilton. This is a first version; the database tables, the API contract and the commands below are built; the other pipeline commands are not.
 
 | Path | Holds |
 | :-- | :-- |
@@ -10,7 +10,7 @@ Owner: Jilton. This is a first version; the database tables and the `migrate` co
 | `adapters/` | Picks the stub or the real Stream 2 and Stream 3 functions |
 | `stubs/` | Stand-ins for Streams 2 and 3 |
 | `pipeline/` | The command line and one module per command |
-| `api/` | The FastAPI app; only `/api/v1/health` for now |
+| `api/` | The FastAPI app. Only `/api/v1/health` works; the other routes return 503 `not_implemented` |
 | `data/raw/` | Pinned CSVs, their checksums and source |
 | `tests/` | All tests |
 
@@ -21,6 +21,7 @@ Setup, ports and the test commands are in the root `README.md`. Environment vari
 | Command | What it does | Example |
 | :-- | :-- | :-- |
 | `migrate` | Applies new migrations. Safe to repeat. The api and pipeline containers run it when they start | `docker compose run --rm api python -m stream_1.pipeline migrate` |
+| `export-openapi` | Writes `contracts/openapi.json` from the API. Run it after any change to a route or model; a test fails if the file differs | `docker compose run --rm api python -m stream_1.pipeline export-openapi` |
 
 ## Adding a migration
 

@@ -213,3 +213,42 @@ After I2, reset the database volume once, because it holds stub predictions.
 
 * Jilton: run `docker compose up -d` once, so that the running api and pipeline containers are recreated and migrate the main database.
 * Jilton: run P3. Push `dev` after it, as in section 11. Nothing has been pushed.
+
+# ===== [P3] API CONTRACT, OPENAPI SPEC AND MOCK: DONE =====
+
+28 December 2026, branch `s1/api-contract`
+
+**Built**
+
+* Pydantic models for every endpoint of contract 5 and for the error shape, each response with one example. The four market names are from contract 1; the prices and scores are made up.
+* All 11 routes with parameters, response model and declared error codes. `health` reads the database; every other route returns 503 `not_implemented`.
+* One error shape for everything: validation errors, unknown URLs, wrong methods, a database that is down, and unexpected errors, which are logged and return no details.
+* `python -m stream_1.pipeline export-openapi`, and the committed `contracts/openapi.json`.
+* The mock serves that file with Prism on port 4010. The API allows the origins in `CORS_ORIGINS`, separated by commas.
+
+**Decisions by Jilton in this task**
+
+* Contract 5 had no code for three cases. Added to its error table: 500 `internal_error`, declared on every route; 404 `not_found` for an unknown URL and 405 `method_not_allowed` for a wrong method, neither listed in the spec.
+
+**Tests**
+
+* ruff clean. pytest in the container with the mock running: 143 passed. The three mock tests are skipped when the mock is not running.
+
+**Stubs in use**
+
+* Ten routes return `not_implemented`. Replaced by the real queries and admin actions.
+* `test_placeholder.py` is removed; real tests replace it.
+
+**Notes**
+
+* FastAPI drops nulls from examples when it builds the spec, but contract 5 wants explicit nulls. `stream_1/api/spec.py` adds the examples afterwards, and a test checks it.
+* `not_implemented` is declared in the spec, because the routes return it now. Removing it from a route later changes `openapi.json` after the `v1.0` tag, so the change rule in `contracts/README.md` applies unless Jilton exempts it.
+* The three months in the accuracy response may be null, for a database without matured or scored months. Contract 5 does not mention that case.
+* `X-Admin-Key` is declared as a security scheme, so the mock returns 401 for an admin call without it.
+
+**NEXT STEPS**
+
+* Jilton: push `dev` and the tag, so that Jack can start: `git push origin dev` and `git push origin v1.0`. Nothing has been pushed.
+* Jilton: decide whether removing `not_implemented` from the spec needs the contract change rule.
+* Jilton: run `docker compose up -d --force-recreate api pipeline` once, so that the running containers use the new code. Then run P4.
+* Jack: start the mock with `docker compose --profile mock up -d mock` and generate types from `contracts/openapi.json`.

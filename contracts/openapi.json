@@ -1,0 +1,3054 @@
+{
+  "components": {
+    "schemas": {
+      "AccuracyCounts": {
+        "properties": {
+          "alerts": {
+            "minimum": 0.0,
+            "title": "Alerts",
+            "type": "integer"
+          },
+          "no_data": {
+            "minimum": 0.0,
+            "title": "No Data",
+            "type": "integer"
+          },
+          "no_spike": {
+            "minimum": 0.0,
+            "title": "No Spike",
+            "type": "integer"
+          },
+          "pending": {
+            "minimum": 0.0,
+            "title": "Pending",
+            "type": "integer"
+          },
+          "spike": {
+            "minimum": 0.0,
+            "title": "Spike",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "alerts",
+          "spike",
+          "no_spike",
+          "pending",
+          "no_data"
+        ],
+        "title": "AccuracyCounts",
+        "type": "object"
+      },
+      "AccuracyResponse": {
+        "examples": [
+          {
+            "counts": {
+              "alerts": 6,
+              "no_data": 1,
+              "no_spike": 2,
+              "pending": 1,
+              "spike": 2
+            },
+            "first_month": "2025-07",
+            "last_matured_month": "2026-06",
+            "latest_month": "2026-09",
+            "rows": [
+              {
+                "market_id": 5671,
+                "market_name": "Kibuye (Kisumu)",
+                "month": "2026-09",
+                "rank": 1,
+                "replayed": true,
+                "resolved_at": null,
+                "score": 0.71,
+                "source": "model",
+                "status": "pending"
+              },
+              {
+                "market_id": 5672,
+                "market_name": "Kongowea (Mombasa)",
+                "month": "2026-06",
+                "rank": 1,
+                "replayed": true,
+                "resolved_at": "2026-12-28T06:00:00Z",
+                "score": 0.66,
+                "source": "model",
+                "status": "spike"
+              },
+              {
+                "market_id": 5669,
+                "market_name": "Wakulima (Nakuru)",
+                "month": "2026-06",
+                "rank": 2,
+                "replayed": true,
+                "resolved_at": "2026-12-28T06:00:00Z",
+                "score": 0.52,
+                "source": "model",
+                "status": "no_spike"
+              },
+              {
+                "market_id": 5669,
+                "market_name": "Wakulima (Nakuru)",
+                "month": "2026-03",
+                "rank": 1,
+                "replayed": true,
+                "resolved_at": "2026-12-28T06:00:00Z",
+                "score": 0.61,
+                "source": "model",
+                "status": "spike"
+              },
+              {
+                "market_id": 5698,
+                "market_name": "Wakulima (Nairobi)",
+                "month": "2026-03",
+                "rank": 2,
+                "replayed": true,
+                "resolved_at": "2026-12-28T06:00:00Z",
+                "score": 0.44,
+                "source": "model",
+                "status": "no_data"
+              },
+              {
+                "market_id": 5671,
+                "market_name": "Kibuye (Kisumu)",
+                "month": "2025-11",
+                "rank": 1,
+                "replayed": true,
+                "resolved_at": "2026-12-28T06:00:00Z",
+                "score": 0.39,
+                "source": "model",
+                "status": "no_spike"
+              }
+            ],
+            "window": 12
+          }
+        ],
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/AccuracyCounts"
+          },
+          "first_month": {
+            "anyOf": [
+              {
+                "description": "YYYY-MM",
+                "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Month"
+          },
+          "last_matured_month": {
+            "anyOf": [
+              {
+                "description": "YYYY-MM",
+                "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Matured Month"
+          },
+          "latest_month": {
+            "anyOf": [
+              {
+                "description": "YYYY-MM",
+                "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Month"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/AccuracyRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "window": {
+            "maximum": 12.0,
+            "minimum": 6.0,
+            "title": "Window",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "window",
+          "first_month",
+          "last_matured_month",
+          "latest_month",
+          "counts",
+          "rows"
+        ],
+        "title": "AccuracyResponse",
+        "type": "object"
+      },
+      "AccuracyRow": {
+        "properties": {
+          "market_id": {
+            "title": "Market Id",
+            "type": "integer"
+          },
+          "market_name": {
+            "title": "Market Name",
+            "type": "string"
+          },
+          "month": {
+            "description": "YYYY-MM",
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
+            "title": "Month",
+            "type": "string"
+          },
+          "rank": {
+            "minimum": 1.0,
+            "title": "Rank",
+            "type": "integer"
+          },
+          "replayed": {
+            "title": "Replayed",
+            "type": "boolean"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "score": {
+            "description": "Risk score, not a probability",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Score",
+            "type": "number"
+          },
+          "source": {
+            "enum": [
+              "model",
+              "rule"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "spike",
+              "no_spike",
+              "pending",
+              "no_data"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "month",
+          "rank",
+          "market_id",
+          "market_name",
+          "score",
+          "source",
+          "status",
+          "resolved_at",
+          "replayed"
+        ],
+        "title": "AccuracyRow",
+        "type": "object"
+      },
+      "Alert": {
+        "properties": {
+          "latitude": {
+            "title": "Latitude",
+            "type": "number"
+          },
+          "longitude": {
+            "title": "Longitude",
+            "type": "number"
+          },
+          "market_id": {
+            "title": "Market Id",
+            "type": "integer"
+          },
+          "market_name": {
+            "title": "Market Name",
+            "type": "string"
+          },
+          "price_kes_per_kg": {
+            "title": "Price Kes Per Kg",
+            "type": "number"
+          },
+          "rank": {
+            "minimum": 1.0,
+            "title": "Rank",
+            "type": "integer"
+          },
+          "score": {
+            "description": "Risk score, not a probability",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Score",
+            "type": "number"
+          },
+          "source": {
+            "enum": [
+              "model",
+              "rule"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rank",
+          "market_id",
+          "market_name",
+          "latitude",
+          "longitude",
+          "price_kes_per_kg",
+          "score",
+          "source"
+        ],
+        "title": "Alert",
+        "type": "object"
+      },
+      "AlertsResponse": {
+        "examples": [
+          {
+            "alerts": [
+              {
+                "latitude": -0.09,
+                "longitude": 34.77,
+                "market_id": 5671,
+                "market_name": "Kibuye (Kisumu)",
+                "price_kes_per_kg": 48.9,
+                "rank": 1,
+                "score": 0.71,
+                "source": "model"
+              },
+              {
+                "latitude": -0.3,
+                "longitude": 36.08,
+                "market_id": 5669,
+                "market_name": "Wakulima (Nakuru)",
+                "price_kes_per_kg": 41.3,
+                "rank": 2,
+                "score": 0.58,
+                "source": "model"
+              },
+              {
+                "latitude": -4.06,
+                "longitude": 39.66,
+                "market_id": 5672,
+                "market_name": "Kongowea (Mombasa)",
+                "price_kes_per_kg": 52.1,
+                "rank": 3,
+                "score": 0.18,
+                "source": "rule"
+              }
+            ],
+            "alerts_shown": 3,
+            "is_latest": true,
+            "is_stub": false,
+            "k": 4,
+            "latest_data_month": "2026-09",
+            "markets_reporting": 4,
+            "model": "xgboost",
+            "model_version_id": "xgb-2025-03-1a2b3c4d",
+            "month": "2026-09",
+            "not_scored": [
+              {
+                "market_id": 5698,
+                "market_name": "Wakulima (Nairobi)",
+                "reason": "no_price_3_months_ago"
+              }
+            ],
+            "not_scored_count": 1,
+            "replayed": true
+          }
+        ],
+        "properties": {
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/Alert"
+            },
+            "title": "Alerts",
+            "type": "array"
+          },
+          "alerts_shown": {
+            "minimum": 0.0,
+            "title": "Alerts Shown",
+            "type": "integer"
+          },
+          "is_latest": {
+            "title": "Is Latest",
+            "type": "boolean"
+          },
+          "is_stub": {
+            "title": "Is Stub",
+            "type": "boolean"
+          },
+          "k": {
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "K",
+            "type": "integer"
+          },
+          "latest_data_month": {
+            "description": "YYYY-MM",
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
+            "title": "Latest Data Month",
+            "type": "string"
+          },
+          "markets_reporting": {
+            "minimum": 0.0,
+            "title": "Markets Reporting",
+            "type": "integer"
+          },
+          "model": {
+            "enum": [
+              "xgboost",
+              "rule_3m",
+              "stub"
+            ],
+            "title": "Model",
+            "type": "string"
+          },
+          "model_version_id": {
+            "title": "Model Version Id",
+            "type": "string"
+          },
+          "month": {
+            "description": "YYYY-MM",
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
+            "title": "Month",
+            "type": "string"
+          },
+          "not_scored": {
+            "items": {
+              "$ref": "#/components/schemas/NotScored"
+            },
+            "title": "Not Scored",
+            "type": "array"
+          },
+          "not_scored_count": {
+            "minimum": 0.0,
+            "title": "Not Scored Count",
+            "type": "integer"
+          },
+          "replayed": {
+            "title": "Replayed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "month",
+          "is_latest",
+          "latest_data_month",
+          "k",
+          "markets_reporting",
+          "alerts_shown",
+          "not_scored_count",
+          "model_version_id",
+          "model",
+          "is_stub",
+          "replayed",
+          "alerts",
+          "not_scored"
+        ],
+        "title": "AlertsResponse",
+        "type": "object"
+      },
+      "DataHealthMonth": {
+        "properties": {
+          "fallback_count": {
+            "minimum": 0.0,
+            "title": "Fallback Count",
+            "type": "integer"
+          },
+          "fallback_rate": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Fallback Rate",
+            "type": "number"
+          },
+          "k": {
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "K",
+            "type": "integer"
+          },
+          "markets_reporting": {
+            "minimum": 0.0,
+            "title": "Markets Reporting",
+            "type": "integer"
+          },
+          "missing_lag_count": {
+            "minimum": 0.0,
+            "title": "Missing Lag Count",
+            "type": "integer"
+          },
+          "month": {
+            "description": "YYYY-MM",
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
+            "title": "Month",
+            "type": "string"
+          },
+          "not_scored_count": {
+            "minimum": 0.0,
+            "title": "Not Scored Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "month",
+          "markets_reporting",
+          "k",
+          "fallback_count",
+          "fallback_rate",
+          "missing_lag_count",
+          "not_scored_count"
+        ],
+        "title": "DataHealthMonth",
+        "type": "object"
+      },
+      "DataHealthResponse": {
+        "examples": [
+          {
+            "months": [
+              {
+                "fallback_count": 1,
+                "fallback_rate": 0.2,
+                "k": 5,
+                "markets_reporting": 5,
+                "missing_lag_count": 2,
+                "month": "2026-08",
+                "not_scored_count": 0
+              },
+              {
+                "fallback_count": 1,
+                "fallback_rate": 0.25,
+                "k": 4,
+                "markets_reporting": 4,
+                "missing_lag_count": 2,
+                "month": "2026-09",
+                "not_scored_count": 1
+              }
+            ]
+          }
+        ],
+        "properties": {
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/DataHealthMonth"
+            },
+            "title": "Months",
+            "type": "array"
+          }
+        },
+        "required": [
+          "months"
+        ],
+        "title": "DataHealthResponse",
+        "type": "object"
+      },
+      "ErrorDetail": {
+        "properties": {
+          "code": {
+            "enum": [
+              "unauthorized",
+              "market_not_found",
+              "month_not_scored",
+              "model_version_not_found",
+              "already_active",
+              "train_in_progress",
+              "invalid_request",
+              "internal_error",
+              "database_unavailable",
+              "admin_disabled",
+              "not_implemented"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorDetail",
+        "type": "object"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorDetail"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse",
+        "type": "object"
+      },
+      "EvaluationResponse": {
+        "examples": [
+          {
+            "model_version_id": "xgb-2025-03-1a2b3c4d",
+            "results": [
+              {
+                "metric": "precision_at_k",
+                "value": 0.3125,
+                "window_label": "matured_12m_to_2026-06"
+              },
+              {
+                "metric": "recall_at_k",
+                "value": 0.7143,
+                "window_label": "matured_12m_to_2026-06"
+              },
+              {
+                "metric": "pr_auc",
+                "value": 0.36,
+                "window_label": "matured_12m_to_2026-06"
+              },
+              {
+                "metric": "brier",
+                "value": 0.19,
+                "window_label": "matured_12m_to_2026-06"
+              },
+              {
+                "metric": "base_rate",
+                "value": 0.28,
+                "window_label": "matured_12m_to_2026-06"
+              },
+              {
+                "metric": "n_alerts",
+                "value": 48.0,
+                "window_label": "matured_12m_to_2026-06"
+              },
+              {
+                "metric": "n_positive",
+                "value": 21.0,
+                "window_label": "matured_12m_to_2026-06"
+              },
+              {
+                "metric": "n_months",
+                "value": 12.0,
+                "window_label": "matured_12m_to_2026-06"
+              },
+              {
+                "metric": "n_months_cap_binds",
+                "value": 3.0,
+                "window_label": "matured_12m_to_2026-06"
+              },
+              {
+                "metric": "lift_over_rule",
+                "value": 0.0417,
+                "window_label": "matured_12m_to_2026-06"
+              }
+            ]
+          }
+        ],
+        "properties": {
+          "model_version_id": {
+            "title": "Model Version Id",
+            "type": "string"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/MetricValue"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "model_version_id",
+          "results"
+        ],
+        "title": "EvaluationResponse",
+        "type": "object"
+      },
+      "HealthResponse": {
+        "examples": [
+          {
+            "active_model_version_id": "xgb-2025-03-1a2b3c4d",
+            "database": "ok",
+            "latest_data_month": "2026-09",
+            "status": "ok"
+          }
+        ],
+        "properties": {
+          "active_model_version_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Model Version Id"
+          },
+          "database": {
+            "const": "ok",
+            "title": "Database",
+            "type": "string"
+          },
+          "latest_data_month": {
+            "anyOf": [
+              {
+                "description": "YYYY-MM",
+                "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Data Month"
+          },
+          "status": {
+            "const": "ok",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "database",
+          "latest_data_month",
+          "active_model_version_id"
+        ],
+        "title": "HealthResponse",
+        "type": "object"
+      },
+      "Market": {
+        "properties": {
+          "first_month": {
+            "description": "YYYY-MM",
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
+            "title": "First Month",
+            "type": "string"
+          },
+          "last_month": {
+            "description": "YYYY-MM",
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
+            "title": "Last Month",
+            "type": "string"
+          },
+          "latitude": {
+            "title": "Latitude",
+            "type": "number"
+          },
+          "longitude": {
+            "title": "Longitude",
+            "type": "number"
+          },
+          "market_id": {
+            "title": "Market Id",
+            "type": "integer"
+          },
+          "months_reported": {
+            "minimum": 0.0,
+            "title": "Months Reported",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "market_id",
+          "name",
+          "latitude",
+          "longitude",
+          "first_month",
+          "last_month",
+          "months_reported"
+        ],
+        "title": "Market",
+        "type": "object"
+      },
+      "MarketPricesResponse": {
+        "examples": [
+          {
+            "market_id": 5671,
+            "name": "Kibuye (Kisumu)",
+            "prices": [
+              {
+                "month": "2026-06",
+                "price_kes_per_kg": 42.5
+              },
+              {
+                "month": "2026-07",
+                "price_kes_per_kg": null
+              },
+              {
+                "month": "2026-08",
+                "price_kes_per_kg": 45.2
+              },
+              {
+                "month": "2026-09",
+                "price_kes_per_kg": 48.9
+              }
+            ],
+            "unit": "KES/kg"
+          }
+        ],
+        "properties": {
+          "market_id": {
+            "title": "Market Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "prices": {
+            "items": {
+              "$ref": "#/components/schemas/PricePoint"
+            },
+            "title": "Prices",
+            "type": "array"
+          },
+          "unit": {
+            "const": "KES/kg",
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "market_id",
+          "name",
+          "unit",
+          "prices"
+        ],
+        "title": "MarketPricesResponse",
+        "type": "object"
+      },
+      "MarketsResponse": {
+        "examples": [
+          {
+            "markets": [
+              {
+                "first_month": "2006-01",
+                "last_month": "2026-09",
+                "latitude": -0.09,
+                "longitude": 34.77,
+                "market_id": 5671,
+                "months_reported": 214,
+                "name": "Kibuye (Kisumu)"
+              },
+              {
+                "first_month": "2006-01",
+                "last_month": "2026-09",
+                "latitude": -4.06,
+                "longitude": 39.66,
+                "market_id": 5672,
+                "months_reported": 221,
+                "name": "Kongowea (Mombasa)"
+              }
+            ]
+          }
+        ],
+        "properties": {
+          "markets": {
+            "items": {
+              "$ref": "#/components/schemas/Market"
+            },
+            "title": "Markets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "markets"
+        ],
+        "title": "MarketsResponse",
+        "type": "object"
+      },
+      "MetricValue": {
+        "properties": {
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "window_label": {
+            "title": "Window Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "window_label",
+          "metric",
+          "value"
+        ],
+        "title": "MetricValue",
+        "type": "object"
+      },
+      "ModelVersion": {
+        "examples": [
+          {
+            "created_at": "2026-12-28T06:00:00Z",
+            "git_sha": "d25a014",
+            "metrics": [
+              {
+                "metric": "precision_at_k",
+                "value": 0.3125,
+                "window_label": "matured_12m_to_2026-06"
+              },
+              {
+                "metric": "recall_at_k",
+                "value": 0.7143,
+                "window_label": "matured_12m_to_2026-06"
+              },
+              {
+                "metric": "pr_auc",
+                "value": 0.36,
+                "window_label": "matured_12m_to_2026-06"
+              },
+              {
+                "metric": "brier",
+                "value": 0.19,
+                "window_label": "matured_12m_to_2026-06"
+              },
+              {
+                "metric": "base_rate",
+                "value": 0.28,
+                "window_label": "matured_12m_to_2026-06"
+              },
+              {
+                "metric": "n_alerts",
+                "value": 48.0,
+                "window_label": "matured_12m_to_2026-06"
+              },
+              {
+                "metric": "n_positive",
+                "value": 21.0,
+                "window_label": "matured_12m_to_2026-06"
+              },
+              {
+                "metric": "n_months",
+                "value": 12.0,
+                "window_label": "matured_12m_to_2026-06"
+              },
+              {
+                "metric": "n_months_cap_binds",
+                "value": 3.0,
+                "window_label": "matured_12m_to_2026-06"
+              },
+              {
+                "metric": "lift_over_rule",
+                "value": 0.0417,
+                "window_label": "matured_12m_to_2026-06"
+              }
+            ],
+            "model": "xgboost",
+            "model_version_id": "xgb-2025-03-1a2b3c4d",
+            "status": "active",
+            "training_window": "2006-01..2024-12"
+          }
+        ],
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "git_sha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Git Sha"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/MetricValue"
+            },
+            "title": "Metrics",
+            "type": "array"
+          },
+          "model": {
+            "enum": [
+              "xgboost",
+              "rule_3m",
+              "stub"
+            ],
+            "title": "Model",
+            "type": "string"
+          },
+          "model_version_id": {
+            "title": "Model Version Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "candidate",
+              "active",
+              "retired"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "training_window": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Training Window"
+          }
+        },
+        "required": [
+          "model_version_id",
+          "created_at",
+          "model",
+          "status",
+          "training_window",
+          "git_sha",
+          "metrics"
+        ],
+        "title": "ModelVersion",
+        "type": "object"
+      },
+      "ModelVersionsResponse": {
+        "examples": [
+          {
+            "model_versions": [
+              {
+                "created_at": "2026-12-28T06:00:00Z",
+                "git_sha": "d25a014",
+                "metrics": [
+                  {
+                    "metric": "precision_at_k",
+                    "value": 0.3125,
+                    "window_label": "matured_12m_to_2026-06"
+                  },
+                  {
+                    "metric": "recall_at_k",
+                    "value": 0.7143,
+                    "window_label": "matured_12m_to_2026-06"
+                  },
+                  {
+                    "metric": "pr_auc",
+                    "value": 0.36,
+                    "window_label": "matured_12m_to_2026-06"
+                  },
+                  {
+                    "metric": "brier",
+                    "value": 0.19,
+                    "window_label": "matured_12m_to_2026-06"
+                  },
+                  {
+                    "metric": "base_rate",
+                    "value": 0.28,
+                    "window_label": "matured_12m_to_2026-06"
+                  },
+                  {
+                    "metric": "n_alerts",
+                    "value": 48.0,
+                    "window_label": "matured_12m_to_2026-06"
+                  },
+                  {
+                    "metric": "n_positive",
+                    "value": 21.0,
+                    "window_label": "matured_12m_to_2026-06"
+                  },
+                  {
+                    "metric": "n_months",
+                    "value": 12.0,
+                    "window_label": "matured_12m_to_2026-06"
+                  },
+                  {
+                    "metric": "n_months_cap_binds",
+                    "value": 3.0,
+                    "window_label": "matured_12m_to_2026-06"
+                  },
+                  {
+                    "metric": "lift_over_rule",
+                    "value": 0.0417,
+                    "window_label": "matured_12m_to_2026-06"
+                  }
+                ],
+                "model": "xgboost",
+                "model_version_id": "xgb-2025-03-1a2b3c4d",
+                "status": "active",
+                "training_window": "2006-01..2024-12"
+              },
+              {
+                "created_at": "2026-12-27T06:00:00Z",
+                "git_sha": null,
+                "metrics": [],
+                "model": "rule_3m",
+                "model_version_id": "rule-v1",
+                "status": "retired",
+                "training_window": null
+              }
+            ]
+          }
+        ],
+        "properties": {
+          "model_versions": {
+            "items": {
+              "$ref": "#/components/schemas/ModelVersion"
+            },
+            "title": "Model Versions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "model_versions"
+        ],
+        "title": "ModelVersionsResponse",
+        "type": "object"
+      },
+      "NotScored": {
+        "properties": {
+          "market_id": {
+            "title": "Market Id",
+            "type": "integer"
+          },
+          "market_name": {
+            "title": "Market Name",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "no_price_3_months_ago",
+              "no_price_history"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "market_id",
+          "market_name",
+          "reason"
+        ],
+        "title": "NotScored",
+        "type": "object"
+      },
+      "PipelineRun": {
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "month": {
+            "description": "YYYY-MM",
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
+            "title": "Month",
+            "type": "string"
+          },
+          "pipeline_run_id": {
+            "title": "Pipeline Run Id",
+            "type": "integer"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "running",
+              "success",
+              "waiting",
+              "skipped",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "step": {
+            "enum": [
+              "ingest",
+              "outcomes",
+              "score",
+              "evaluate",
+              "train"
+            ],
+            "title": "Step",
+            "type": "string"
+          },
+          "trigger": {
+            "enum": [
+              "manual",
+              "scheduled",
+              "backfill",
+              "api"
+            ],
+            "title": "Trigger",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pipeline_run_id",
+          "month",
+          "step",
+          "trigger",
+          "status",
+          "started_at",
+          "finished_at",
+          "error"
+        ],
+        "title": "PipelineRun",
+        "type": "object"
+      },
+      "PipelineRunsResponse": {
+        "examples": [
+          {
+            "pipeline_runs": [
+              {
+                "error": null,
+                "finished_at": null,
+                "month": "2026-09",
+                "pipeline_run_id": 412,
+                "started_at": "2026-12-28T06:05:00Z",
+                "status": "running",
+                "step": "train",
+                "trigger": "api"
+              },
+              {
+                "error": null,
+                "finished_at": "2026-12-28T06:00:06Z",
+                "month": "2026-09",
+                "pipeline_run_id": 411,
+                "started_at": "2026-12-28T06:00:04Z",
+                "status": "success",
+                "step": "score",
+                "trigger": "scheduled"
+              }
+            ]
+          }
+        ],
+        "properties": {
+          "pipeline_runs": {
+            "items": {
+              "$ref": "#/components/schemas/PipelineRun"
+            },
+            "title": "Pipeline Runs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "pipeline_runs"
+        ],
+        "title": "PipelineRunsResponse",
+        "type": "object"
+      },
+      "PricePoint": {
+        "properties": {
+          "month": {
+            "description": "YYYY-MM",
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
+            "title": "Month",
+            "type": "string"
+          },
+          "price_kes_per_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Kes Per Kg"
+          }
+        },
+        "required": [
+          "month",
+          "price_kes_per_kg"
+        ],
+        "title": "PricePoint",
+        "type": "object"
+      },
+      "RetrainRequest": {
+        "properties": {
+          "month": {
+            "anyOf": [
+              {
+                "description": "YYYY-MM",
+                "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Default: the newest data month",
+            "title": "Month"
+          }
+        },
+        "title": "RetrainRequest",
+        "type": "object"
+      },
+      "RetrainResponse": {
+        "examples": [
+          {
+            "month": "2026-09",
+            "pipeline_run_id": 412,
+            "status": "running"
+          }
+        ],
+        "properties": {
+          "month": {
+            "description": "YYYY-MM",
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
+            "title": "Month",
+            "type": "string"
+          },
+          "pipeline_run_id": {
+            "title": "Pipeline Run Id",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "running",
+              "success",
+              "waiting",
+              "skipped",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pipeline_run_id",
+          "month",
+          "status"
+        ],
+        "title": "RetrainResponse",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "APIKeyHeader": {
+        "description": "Compared with ADMIN_API_KEY",
+        "in": "header",
+        "name": "X-Admin-Key",
+        "type": "apiKey"
+      }
+    }
+  },
+  "info": {
+    "title": "Maize price spike early warning",
+    "version": "1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/accuracy": {
+      "get": {
+        "description": "Past alerts compared with what happened, newest month first.",
+        "operationId": "accuracy_api_v1_accuracy_get",
+        "parameters": [
+          {
+            "description": "Matured months to cover",
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "default": 12,
+              "description": "Matured months to cover",
+              "maximum": 12,
+              "minimum": 6,
+              "title": "Window",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "A model version, such as rule-v1",
+            "in": "query",
+            "name": "model_version_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A model version, such as rule-v1",
+              "title": "Model Version Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "counts": {
+                    "alerts": 6,
+                    "no_data": 1,
+                    "no_spike": 2,
+                    "pending": 1,
+                    "spike": 2
+                  },
+                  "first_month": "2025-07",
+                  "last_matured_month": "2026-06",
+                  "latest_month": "2026-09",
+                  "rows": [
+                    {
+                      "market_id": 5671,
+                      "market_name": "Kibuye (Kisumu)",
+                      "month": "2026-09",
+                      "rank": 1,
+                      "replayed": true,
+                      "resolved_at": null,
+                      "score": 0.71,
+                      "source": "model",
+                      "status": "pending"
+                    },
+                    {
+                      "market_id": 5672,
+                      "market_name": "Kongowea (Mombasa)",
+                      "month": "2026-06",
+                      "rank": 1,
+                      "replayed": true,
+                      "resolved_at": "2026-12-28T06:00:00Z",
+                      "score": 0.66,
+                      "source": "model",
+                      "status": "spike"
+                    },
+                    {
+                      "market_id": 5669,
+                      "market_name": "Wakulima (Nakuru)",
+                      "month": "2026-06",
+                      "rank": 2,
+                      "replayed": true,
+                      "resolved_at": "2026-12-28T06:00:00Z",
+                      "score": 0.52,
+                      "source": "model",
+                      "status": "no_spike"
+                    },
+                    {
+                      "market_id": 5669,
+                      "market_name": "Wakulima (Nakuru)",
+                      "month": "2026-03",
+                      "rank": 1,
+                      "replayed": true,
+                      "resolved_at": "2026-12-28T06:00:00Z",
+                      "score": 0.61,
+                      "source": "model",
+                      "status": "spike"
+                    },
+                    {
+                      "market_id": 5698,
+                      "market_name": "Wakulima (Nairobi)",
+                      "month": "2026-03",
+                      "rank": 2,
+                      "replayed": true,
+                      "resolved_at": "2026-12-28T06:00:00Z",
+                      "score": 0.44,
+                      "source": "model",
+                      "status": "no_data"
+                    },
+                    {
+                      "market_id": 5671,
+                      "market_name": "Kibuye (Kisumu)",
+                      "month": "2025-11",
+                      "rank": 1,
+                      "replayed": true,
+                      "resolved_at": "2026-12-28T06:00:00Z",
+                      "score": 0.39,
+                      "source": "model",
+                      "status": "no_spike"
+                    }
+                  ],
+                  "window": 12
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/AccuracyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "model_version_not_found": {
+                    "value": {
+                      "error": {
+                        "code": "model_version_not_found",
+                        "message": "No model version has this model_version_id"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "model_version_not_found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "error": {
+                        "code": "invalid_request",
+                        "message": "The request is not valid"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "invalid_request"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "internal_error": {
+                    "value": {
+                      "error": {
+                        "code": "internal_error",
+                        "message": "An unexpected error occurred"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "internal_error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "database_unavailable": {
+                    "value": {
+                      "error": {
+                        "code": "database_unavailable",
+                        "message": "The database is not available"
+                      }
+                    }
+                  },
+                  "not_implemented": {
+                    "value": {
+                      "error": {
+                        "code": "not_implemented",
+                        "message": "This endpoint is not implemented yet"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "not_implemented, database_unavailable"
+          }
+        },
+        "summary": "Accuracy"
+      }
+    },
+    "/api/v1/admin/promote/{model_version_id}": {
+      "post": {
+        "description": "Make a model version active. Also used to roll back.",
+        "operationId": "promote_api_v1_admin_promote__model_version_id__post",
+        "parameters": [
+          {
+            "description": "The version to make active",
+            "in": "path",
+            "name": "model_version_id",
+            "required": true,
+            "schema": {
+              "description": "The version to make active",
+              "title": "Model Version Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "created_at": "2026-12-28T06:00:00Z",
+                  "git_sha": "d25a014",
+                  "metrics": [
+                    {
+                      "metric": "precision_at_k",
+                      "value": 0.3125,
+                      "window_label": "matured_12m_to_2026-06"
+                    },
+                    {
+                      "metric": "recall_at_k",
+                      "value": 0.7143,
+                      "window_label": "matured_12m_to_2026-06"
+                    },
+                    {
+                      "metric": "pr_auc",
+                      "value": 0.36,
+                      "window_label": "matured_12m_to_2026-06"
+                    },
+                    {
+                      "metric": "brier",
+                      "value": 0.19,
+                      "window_label": "matured_12m_to_2026-06"
+                    },
+                    {
+                      "metric": "base_rate",
+                      "value": 0.28,
+                      "window_label": "matured_12m_to_2026-06"
+                    },
+                    {
+                      "metric": "n_alerts",
+                      "value": 48.0,
+                      "window_label": "matured_12m_to_2026-06"
+                    },
+                    {
+                      "metric": "n_positive",
+                      "value": 21.0,
+                      "window_label": "matured_12m_to_2026-06"
+                    },
+                    {
+                      "metric": "n_months",
+                      "value": 12.0,
+                      "window_label": "matured_12m_to_2026-06"
+                    },
+                    {
+                      "metric": "n_months_cap_binds",
+                      "value": 3.0,
+                      "window_label": "matured_12m_to_2026-06"
+                    },
+                    {
+                      "metric": "lift_over_rule",
+                      "value": 0.0417,
+                      "window_label": "matured_12m_to_2026-06"
+                    }
+                  ],
+                  "model": "xgboost",
+                  "model_version_id": "xgb-2025-03-1a2b3c4d",
+                  "status": "active",
+                  "training_window": "2006-01..2024-12"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ModelVersion"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "error": {
+                        "code": "unauthorized",
+                        "message": "The X-Admin-Key header is missing or wrong"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "model_version_not_found": {
+                    "value": {
+                      "error": {
+                        "code": "model_version_not_found",
+                        "message": "No model version has this model_version_id"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "model_version_not_found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "already_active": {
+                    "value": {
+                      "error": {
+                        "code": "already_active",
+                        "message": "This model version is already active"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "already_active"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "error": {
+                        "code": "invalid_request",
+                        "message": "The request is not valid"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "invalid_request"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "internal_error": {
+                    "value": {
+                      "error": {
+                        "code": "internal_error",
+                        "message": "An unexpected error occurred"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "internal_error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "admin_disabled": {
+                    "value": {
+                      "error": {
+                        "code": "admin_disabled",
+                        "message": "Admin calls are disabled: ADMIN_API_KEY is empty"
+                      }
+                    }
+                  },
+                  "database_unavailable": {
+                    "value": {
+                      "error": {
+                        "code": "database_unavailable",
+                        "message": "The database is not available"
+                      }
+                    }
+                  },
+                  "not_implemented": {
+                    "value": {
+                      "error": {
+                        "code": "not_implemented",
+                        "message": "This endpoint is not implemented yet"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "admin_disabled, not_implemented, database_unavailable"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Promote"
+      }
+    },
+    "/api/v1/admin/retrain": {
+      "post": {
+        "description": "Train a candidate model in the background.",
+        "operationId": "retrain_api_v1_admin_retrain_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/RetrainRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "month": "2026-09",
+                  "pipeline_run_id": 412,
+                  "status": "running"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RetrainResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "error": {
+                        "code": "unauthorized",
+                        "message": "The X-Admin-Key header is missing or wrong"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "train_in_progress": {
+                    "value": {
+                      "error": {
+                        "code": "train_in_progress",
+                        "message": "A training run is already in progress"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "train_in_progress"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "error": {
+                        "code": "invalid_request",
+                        "message": "The request is not valid"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "invalid_request"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "internal_error": {
+                    "value": {
+                      "error": {
+                        "code": "internal_error",
+                        "message": "An unexpected error occurred"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "internal_error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "admin_disabled": {
+                    "value": {
+                      "error": {
+                        "code": "admin_disabled",
+                        "message": "Admin calls are disabled: ADMIN_API_KEY is empty"
+                      }
+                    }
+                  },
+                  "database_unavailable": {
+                    "value": {
+                      "error": {
+                        "code": "database_unavailable",
+                        "message": "The database is not available"
+                      }
+                    }
+                  },
+                  "not_implemented": {
+                    "value": {
+                      "error": {
+                        "code": "not_implemented",
+                        "message": "This endpoint is not implemented yet"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "admin_disabled, not_implemented, database_unavailable"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Retrain"
+      }
+    },
+    "/api/v1/alerts": {
+      "get": {
+        "description": "The ranked alerts of one month, and the markets that could not be scored.",
+        "operationId": "alerts_api_v1_alerts_get",
+        "parameters": [
+          {
+            "description": "Default: the newest scored month",
+            "in": "query",
+            "name": "month",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "description": "YYYY-MM",
+                  "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Default: the newest scored month",
+              "title": "Month"
+            }
+          },
+          {
+            "description": "A model version, such as rule-v1",
+            "in": "query",
+            "name": "model_version_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A model version, such as rule-v1",
+              "title": "Model Version Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "alerts": [
+                    {
+                      "latitude": -0.09,
+                      "longitude": 34.77,
+                      "market_id": 5671,
+                      "market_name": "Kibuye (Kisumu)",
+                      "price_kes_per_kg": 48.9,
+                      "rank": 1,
+                      "score": 0.71,
+                      "source": "model"
+                    },
+                    {
+                      "latitude": -0.3,
+                      "longitude": 36.08,
+                      "market_id": 5669,
+                      "market_name": "Wakulima (Nakuru)",
+                      "price_kes_per_kg": 41.3,
+                      "rank": 2,
+                      "score": 0.58,
+                      "source": "model"
+                    },
+                    {
+                      "latitude": -4.06,
+                      "longitude": 39.66,
+                      "market_id": 5672,
+                      "market_name": "Kongowea (Mombasa)",
+                      "price_kes_per_kg": 52.1,
+                      "rank": 3,
+                      "score": 0.18,
+                      "source": "rule"
+                    }
+                  ],
+                  "alerts_shown": 3,
+                  "is_latest": true,
+                  "is_stub": false,
+                  "k": 4,
+                  "latest_data_month": "2026-09",
+                  "markets_reporting": 4,
+                  "model": "xgboost",
+                  "model_version_id": "xgb-2025-03-1a2b3c4d",
+                  "month": "2026-09",
+                  "not_scored": [
+                    {
+                      "market_id": 5698,
+                      "market_name": "Wakulima (Nairobi)",
+                      "reason": "no_price_3_months_ago"
+                    }
+                  ],
+                  "not_scored_count": 1,
+                  "replayed": true
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/AlertsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "model_version_not_found": {
+                    "value": {
+                      "error": {
+                        "code": "model_version_not_found",
+                        "message": "No model version has this model_version_id"
+                      }
+                    }
+                  },
+                  "month_not_scored": {
+                    "value": {
+                      "error": {
+                        "code": "month_not_scored",
+                        "message": "This month has no predictions"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "month_not_scored, model_version_not_found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "error": {
+                        "code": "invalid_request",
+                        "message": "The request is not valid"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "invalid_request"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "internal_error": {
+                    "value": {
+                      "error": {
+                        "code": "internal_error",
+                        "message": "An unexpected error occurred"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "internal_error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "database_unavailable": {
+                    "value": {
+                      "error": {
+                        "code": "database_unavailable",
+                        "message": "The database is not available"
+                      }
+                    }
+                  },
+                  "not_implemented": {
+                    "value": {
+                      "error": {
+                        "code": "not_implemented",
+                        "message": "This endpoint is not implemented yet"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "not_implemented, database_unavailable"
+          }
+        },
+        "summary": "Alerts"
+      }
+    },
+    "/api/v1/data-health": {
+      "get": {
+        "description": "Reporting and missing-data counts for each month, oldest first.",
+        "operationId": "data_health_api_v1_data_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "months": [
+                    {
+                      "fallback_count": 1,
+                      "fallback_rate": 0.2,
+                      "k": 5,
+                      "markets_reporting": 5,
+                      "missing_lag_count": 2,
+                      "month": "2026-08",
+                      "not_scored_count": 0
+                    },
+                    {
+                      "fallback_count": 1,
+                      "fallback_rate": 0.25,
+                      "k": 4,
+                      "markets_reporting": 4,
+                      "missing_lag_count": 2,
+                      "month": "2026-09",
+                      "not_scored_count": 1
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/DataHealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "internal_error": {
+                    "value": {
+                      "error": {
+                        "code": "internal_error",
+                        "message": "An unexpected error occurred"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "internal_error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "database_unavailable": {
+                    "value": {
+                      "error": {
+                        "code": "database_unavailable",
+                        "message": "The database is not available"
+                      }
+                    }
+                  },
+                  "not_implemented": {
+                    "value": {
+                      "error": {
+                        "code": "not_implemented",
+                        "message": "This endpoint is not implemented yet"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "not_implemented, database_unavailable"
+          }
+        },
+        "summary": "Data Health"
+      }
+    },
+    "/api/v1/evaluation": {
+      "get": {
+        "description": "Stored metrics of a model version; by default the active one.",
+        "operationId": "evaluation_api_v1_evaluation_get",
+        "parameters": [
+          {
+            "description": "A model version, such as rule-v1",
+            "in": "query",
+            "name": "model_version_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A model version, such as rule-v1",
+              "title": "Model Version Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "model_version_id": "xgb-2025-03-1a2b3c4d",
+                  "results": [
+                    {
+                      "metric": "precision_at_k",
+                      "value": 0.3125,
+                      "window_label": "matured_12m_to_2026-06"
+                    },
+                    {
+                      "metric": "recall_at_k",
+                      "value": 0.7143,
+                      "window_label": "matured_12m_to_2026-06"
+                    },
+                    {
+                      "metric": "pr_auc",
+                      "value": 0.36,
+                      "window_label": "matured_12m_to_2026-06"
+                    },
+                    {
+                      "metric": "brier",
+                      "value": 0.19,
+                      "window_label": "matured_12m_to_2026-06"
+                    },
+                    {
+                      "metric": "base_rate",
+                      "value": 0.28,
+                      "window_label": "matured_12m_to_2026-06"
+                    },
+                    {
+                      "metric": "n_alerts",
+                      "value": 48.0,
+                      "window_label": "matured_12m_to_2026-06"
+                    },
+                    {
+                      "metric": "n_positive",
+                      "value": 21.0,
+                      "window_label": "matured_12m_to_2026-06"
+                    },
+                    {
+                      "metric": "n_months",
+                      "value": 12.0,
+                      "window_label": "matured_12m_to_2026-06"
+                    },
+                    {
+                      "metric": "n_months_cap_binds",
+                      "value": 3.0,
+                      "window_label": "matured_12m_to_2026-06"
+                    },
+                    {
+                      "metric": "lift_over_rule",
+                      "value": 0.0417,
+                      "window_label": "matured_12m_to_2026-06"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "model_version_not_found": {
+                    "value": {
+                      "error": {
+                        "code": "model_version_not_found",
+                        "message": "No model version has this model_version_id"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "model_version_not_found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "error": {
+                        "code": "invalid_request",
+                        "message": "The request is not valid"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "invalid_request"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "internal_error": {
+                    "value": {
+                      "error": {
+                        "code": "internal_error",
+                        "message": "An unexpected error occurred"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "internal_error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "database_unavailable": {
+                    "value": {
+                      "error": {
+                        "code": "database_unavailable",
+                        "message": "The database is not available"
+                      }
+                    }
+                  },
+                  "not_implemented": {
+                    "value": {
+                      "error": {
+                        "code": "not_implemented",
+                        "message": "This endpoint is not implemented yet"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "not_implemented, database_unavailable"
+          }
+        },
+        "summary": "Evaluation"
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "description": "Report the state of the API and the database.",
+        "operationId": "health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "active_model_version_id": "xgb-2025-03-1a2b3c4d",
+                  "database": "ok",
+                  "latest_data_month": "2026-09",
+                  "status": "ok"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "internal_error": {
+                    "value": {
+                      "error": {
+                        "code": "internal_error",
+                        "message": "An unexpected error occurred"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "internal_error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "database_unavailable": {
+                    "value": {
+                      "error": {
+                        "code": "database_unavailable",
+                        "message": "The database is not available"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "database_unavailable"
+          }
+        },
+        "summary": "Health"
+      }
+    },
+    "/api/v1/markets": {
+      "get": {
+        "description": "List the markets, sorted by name.",
+        "operationId": "markets_api_v1_markets_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "markets": [
+                    {
+                      "first_month": "2006-01",
+                      "last_month": "2026-09",
+                      "latitude": -0.09,
+                      "longitude": 34.77,
+                      "market_id": 5671,
+                      "months_reported": 214,
+                      "name": "Kibuye (Kisumu)"
+                    },
+                    {
+                      "first_month": "2006-01",
+                      "last_month": "2026-09",
+                      "latitude": -4.06,
+                      "longitude": 39.66,
+                      "market_id": 5672,
+                      "months_reported": 221,
+                      "name": "Kongowea (Mombasa)"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/MarketsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "internal_error": {
+                    "value": {
+                      "error": {
+                        "code": "internal_error",
+                        "message": "An unexpected error occurred"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "internal_error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "database_unavailable": {
+                    "value": {
+                      "error": {
+                        "code": "database_unavailable",
+                        "message": "The database is not available"
+                      }
+                    }
+                  },
+                  "not_implemented": {
+                    "value": {
+                      "error": {
+                        "code": "not_implemented",
+                        "message": "This endpoint is not implemented yet"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "not_implemented, database_unavailable"
+          }
+        },
+        "summary": "Markets"
+      }
+    },
+    "/api/v1/markets/{market_id}/prices": {
+      "get": {
+        "description": "One market's price for every calendar month; null where there is no price.",
+        "operationId": "market_prices_api_v1_markets__market_id__prices_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "market_id",
+            "required": true,
+            "schema": {
+              "title": "Market Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "market_id": 5671,
+                  "name": "Kibuye (Kisumu)",
+                  "prices": [
+                    {
+                      "month": "2026-06",
+                      "price_kes_per_kg": 42.5
+                    },
+                    {
+                      "month": "2026-07",
+                      "price_kes_per_kg": null
+                    },
+                    {
+                      "month": "2026-08",
+                      "price_kes_per_kg": 45.2
+                    },
+                    {
+                      "month": "2026-09",
+                      "price_kes_per_kg": 48.9
+                    }
+                  ],
+                  "unit": "KES/kg"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/MarketPricesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "market_not_found": {
+                    "value": {
+                      "error": {
+                        "code": "market_not_found",
+                        "message": "No market has this market_id"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "market_not_found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "error": {
+                        "code": "invalid_request",
+                        "message": "The request is not valid"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "invalid_request"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "internal_error": {
+                    "value": {
+                      "error": {
+                        "code": "internal_error",
+                        "message": "An unexpected error occurred"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "internal_error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "database_unavailable": {
+                    "value": {
+                      "error": {
+                        "code": "database_unavailable",
+                        "message": "The database is not available"
+                      }
+                    }
+                  },
+                  "not_implemented": {
+                    "value": {
+                      "error": {
+                        "code": "not_implemented",
+                        "message": "This endpoint is not implemented yet"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "not_implemented, database_unavailable"
+          }
+        },
+        "summary": "Market Prices"
+      }
+    },
+    "/api/v1/model-versions": {
+      "get": {
+        "description": "All model versions, newest first.",
+        "operationId": "model_versions_api_v1_model_versions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "model_versions": [
+                    {
+                      "created_at": "2026-12-28T06:00:00Z",
+                      "git_sha": "d25a014",
+                      "metrics": [
+                        {
+                          "metric": "precision_at_k",
+                          "value": 0.3125,
+                          "window_label": "matured_12m_to_2026-06"
+                        },
+                        {
+                          "metric": "recall_at_k",
+                          "value": 0.7143,
+                          "window_label": "matured_12m_to_2026-06"
+                        },
+                        {
+                          "metric": "pr_auc",
+                          "value": 0.36,
+                          "window_label": "matured_12m_to_2026-06"
+                        },
+                        {
+                          "metric": "brier",
+                          "value": 0.19,
+                          "window_label": "matured_12m_to_2026-06"
+                        },
+                        {
+                          "metric": "base_rate",
+                          "value": 0.28,
+                          "window_label": "matured_12m_to_2026-06"
+                        },
+                        {
+                          "metric": "n_alerts",
+                          "value": 48.0,
+                          "window_label": "matured_12m_to_2026-06"
+                        },
+                        {
+                          "metric": "n_positive",
+                          "value": 21.0,
+                          "window_label": "matured_12m_to_2026-06"
+                        },
+                        {
+                          "metric": "n_months",
+                          "value": 12.0,
+                          "window_label": "matured_12m_to_2026-06"
+                        },
+                        {
+                          "metric": "n_months_cap_binds",
+                          "value": 3.0,
+                          "window_label": "matured_12m_to_2026-06"
+                        },
+                        {
+                          "metric": "lift_over_rule",
+                          "value": 0.0417,
+                          "window_label": "matured_12m_to_2026-06"
+                        }
+                      ],
+                      "model": "xgboost",
+                      "model_version_id": "xgb-2025-03-1a2b3c4d",
+                      "status": "active",
+                      "training_window": "2006-01..2024-12"
+                    },
+                    {
+                      "created_at": "2026-12-27T06:00:00Z",
+                      "git_sha": null,
+                      "metrics": [],
+                      "model": "rule_3m",
+                      "model_version_id": "rule-v1",
+                      "status": "retired",
+                      "training_window": null
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ModelVersionsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "internal_error": {
+                    "value": {
+                      "error": {
+                        "code": "internal_error",
+                        "message": "An unexpected error occurred"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "internal_error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "database_unavailable": {
+                    "value": {
+                      "error": {
+                        "code": "database_unavailable",
+                        "message": "The database is not available"
+                      }
+                    }
+                  },
+                  "not_implemented": {
+                    "value": {
+                      "error": {
+                        "code": "not_implemented",
+                        "message": "This endpoint is not implemented yet"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "not_implemented, database_unavailable"
+          }
+        },
+        "summary": "Model Versions"
+      }
+    },
+    "/api/v1/pipeline-runs": {
+      "get": {
+        "description": "The newest pipeline runs, newest first.",
+        "operationId": "pipeline_runs_api_v1_pipeline_runs_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "pipeline_runs": [
+                    {
+                      "error": null,
+                      "finished_at": null,
+                      "month": "2026-09",
+                      "pipeline_run_id": 412,
+                      "started_at": "2026-12-28T06:05:00Z",
+                      "status": "running",
+                      "step": "train",
+                      "trigger": "api"
+                    },
+                    {
+                      "error": null,
+                      "finished_at": "2026-12-28T06:00:06Z",
+                      "month": "2026-09",
+                      "pipeline_run_id": 411,
+                      "started_at": "2026-12-28T06:00:04Z",
+                      "status": "success",
+                      "step": "score",
+                      "trigger": "scheduled"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/PipelineRunsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "error": {
+                        "code": "invalid_request",
+                        "message": "The request is not valid"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "invalid_request"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "internal_error": {
+                    "value": {
+                      "error": {
+                        "code": "internal_error",
+                        "message": "An unexpected error occurred"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "internal_error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "database_unavailable": {
+                    "value": {
+                      "error": {
+                        "code": "database_unavailable",
+                        "message": "The database is not available"
+                      }
+                    }
+                  },
+                  "not_implemented": {
+                    "value": {
+                      "error": {
+                        "code": "not_implemented",
+                        "message": "This endpoint is not implemented yet"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "not_implemented, database_unavailable"
+          }
+        },
+        "summary": "Pipeline Runs"
+      }
+    }
+  }
+}
