@@ -1,6 +1,6 @@
 # Stream 1: data, database, pipeline, API and scheduler
 
-Owner: Jilton. The database tables, the API contract and all pipeline commands are built. The API routes that read the results are not.
+Owner: Jilton. The database tables, the API contract, all pipeline commands and the GET routes of the API are built. The two admin routes are not.
 
 | Path | Holds |
 | :-- | :-- |
@@ -10,7 +10,7 @@ Owner: Jilton. The database tables, the API contract and all pipeline commands a
 | `adapters/` | Picks the stub or the real Stream 2 and Stream 3 functions |
 | `stubs/` | Stand-ins for Streams 2 and 3 |
 | `pipeline/` | The command line and one module per command |
-| `api/` | The FastAPI app. Only `/api/v1/health` works; the other routes return 503 `not_implemented` |
+| `api/` | The FastAPI app. The GET routes read the database (`queries.py`); the two admin routes return 503 `not_implemented` |
 | `data/raw/` | Pinned CSVs, their checksums and source |
 | `tests/` | All tests |
 

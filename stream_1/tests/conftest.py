@@ -4,9 +4,12 @@ from collections.abc import Iterator
 
 import psycopg
 import pytest
+from fastapi.testclient import TestClient
 from psycopg import sql
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
+from stream_1.api.main import app
+from stream_1.api.routes import get_connection
 from stream_1.common.db import connect
 from stream_1.common.settings import get_settings
 from stream_1.db.migrations.runner import migrate
@@ -66,6 +69,14 @@ def db(database_url: str) -> Iterator[psycopg.Connection]:
     finally:
         conn.rollback()
         conn.close()
+
+
+@pytest.fixture
+def client(db: psycopg.Connection) -> Iterator[TestClient]:
+    """The API on the test database, seeing the uncommitted rows of db."""
+    app.dependency_overrides[get_connection] = lambda: db
+    yield TestClient(app)
+    app.dependency_overrides.clear()
 
 
 @pytest.fixture
