@@ -179,3 +179,37 @@ After I2, reset the database volume once, because it holds stub predictions.
 * Jilton: run P2.
 * Jilton: check that the four handles in CODEOWNERS are right and have write access to the repo.
 * Jilton: push `dev` after P3, as in section 11. Nothing has been pushed.
+
+# ===== [P2] DATABASE SCHEMA AND MIGRATIONS: DONE =====
+
+28 December 2026, branch `s1/database`
+
+**Built**
+
+* `stream_1/db/migrations/0001_initial_schema.sql`: the ten tables of contract 2 with their keys, checks and indexes, and the active `rule-v1` row.
+* Migration runner: new files in name order, one transaction each, recorded in `schema_migrations`, under a PostgreSQL advisory lock. Command: `python -m stream_1.pipeline migrate`.
+* `stream_1/common/settings.py` and `stream_1/common/db.py`.
+* `contracts/schema.sql`, generated with `python -m stream_1.db.migrations.schema_copy`.
+* The api and pipeline containers run `migrate` when they start, and stop if it fails.
+* Test fixtures that create `maize_test`, rebuild it from the migrations, and refuse to use the main database.
+
+**Tests**
+
+* ruff clean. pytest in the container: 90 passed.
+* Full start on a clean volume, in a separate throwaway compose project: api and pipeline started together, the migration was applied once, `rule-v1` is active, health returns 200.
+
+**Stubs in use**
+
+* None new. The pipeline service still sleeps after `migrate`; replaced by bootstrap and supercronic.
+
+**Notes**
+
+* Contract 2 says some rows are never updated or deleted. It names no trigger for this, so the database does not enforce it; the commands must.
+* Contract 2 gives no default for `started_at` and `resolved_at`, so both are required and must be supplied by the commands.
+* Two rules in the contract's text became checks: `finished_at` is null while `running`, and `training_window` is null for `rule_3m`.
+* `schema_copy` is a developer helper, not a pipeline command.
+
+**NEXT STEPS**
+
+* Jilton: run `docker compose up -d` once, so that the running api and pipeline containers are recreated and migrate the main database.
+* Jilton: run P3. Push `dev` after it, as in section 11. Nothing has been pushed.

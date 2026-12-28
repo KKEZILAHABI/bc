@@ -35,7 +35,10 @@ services:
 
   api:
     <<: *app
-    command: ["uvicorn", "stream_1.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    command:
+      - sh
+      - -c
+      - python -m stream_1.pipeline migrate && exec uvicorn stream_1.api.main:app --host 0.0.0.0 --port 8000
     ports:
       - "${API_PORT:-8000}:8000"
     healthcheck:
@@ -47,8 +50,8 @@ services:
 
   pipeline:
     <<: *app
-    # Placeholder: stays alive until the scheduler is built
-    command: ["sleep", "infinity"]
+    # The sleep is a placeholder: it stays alive until the scheduler is built
+    command: ["sh", "-c", "python -m stream_1.pipeline migrate && exec sleep infinity"]
 
   web:
     build: ./stream_4

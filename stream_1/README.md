@@ -1,6 +1,6 @@
 # Stream 1: data, database, pipeline, API and scheduler
 
-Owner: Jilton. This is a first version; the pipeline commands and the database tables are not built yet.
+Owner: Jilton. This is a first version; the database tables and the `migrate` command are built, the other pipeline commands are not.
 
 | Path | Holds |
 | :-- | :-- |
@@ -15,3 +15,18 @@ Owner: Jilton. This is a first version; the pipeline commands and the database t
 | `tests/` | All tests |
 
 Setup, ports and the test commands are in the root `README.md`. Environment variables are listed in `.env.example`. Decisions and the development log are in `K_IMP.md`.
+
+## Commands
+
+| Command | What it does | Example |
+| :-- | :-- | :-- |
+| `migrate` | Applies new migrations. Safe to repeat. The api and pipeline containers run it when they start | `docker compose run --rm api python -m stream_1.pipeline migrate` |
+
+## Adding a migration
+
+1. Add the next numbered file to `db/migrations/`, for example `0002_short_name.sql`. Never edit a file that is already merged. Leave out `BEGIN` and `COMMIT`: the runner puts each file in its own transaction.
+2. Regenerate the copy in `contracts/`: `docker compose run --rm api python -m stream_1.db.migrations.schema_copy`. A test fails if it differs.
+
+## Test database
+
+Tests create `maize_test` (from `TEST_DATABASE_URL`) if needed and rebuild its tables from the migrations. They refuse to run if it is the same database as `DATABASE_URL`. Do not run two test runs at once: they share this database.
