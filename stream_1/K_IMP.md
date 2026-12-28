@@ -1,0 +1,181 @@
+# K_IMP: decisions, stubs, tests, integration and next steps
+
+Owner: Jilton (Stream 1). Written 28 December 2026. Every default in the implementation plan is accepted unless this file says otherwise.
+
+**Status: nothing blocks development.** Section 9 lists what is still open; none of it is needed to build.
+
+## 1. Decisions: open items in the plan, now closed
+
+| Open item | Decision | Why |
+| :-- | :-- | :-- |
+| Stream owners | 1 Jilton, 2 Nehemiah, 3 Dan, 4 Jack | From the plan |
+| Fallback gate | Threshold **0.34**: at most one of the three lags may be missing | Dan measured it. Against 0.20, unscored rows fall from 25.8% to 20.0% and rule rows from 20.9% to 2.4% (2021 onwards) |
+| Calibration | Not built. The field is `score`; the dashboard says "risk score" | Not needed for a ranking, and saves time. Dan's reliability check is for the report only |
+| Contract freeze and integration checklist | Jilton | Nobody else had it |
+| Tests A2 and A5 | Out of scope | The plan names them first to cut |
+| Retraining | Quarterly, by command | Automatic triggers are a stretch goal |
+| Who signs off a promotion | Nehemiah. Dan trains, Nehemiah approves from the metrics, Jilton runs the command | The person who built the model should not approve it |
+| Admin calls | Both built, protected by a key in `.env`. No admin screen | The screen is a stretch goal |
+| Who presents | Jilton opens and runs the live demo; each person explains their own stream | Simplest fair split |
+
+## 2. Decisions: gaps in the paper, now closed
+
+| Gap | Decision |
+| :-- | :-- |
+| Meaning of "over 20% missing" | Share of the three lag features only, threshold 0.34 |
+| No price 3 months back | Not ranked. Stored with a reason and shown in a "not scored" box |
+| Label with missing future months | Maximum over the future months that exist; at least one is needed. This reproduces 1,209 and 313 (Dan's finding) |
+| Which series | `Maize` (KG) and `Maize (white, dry)` (90 KG divided by 90), mean on overlap |
+| Ties | Score, then market_id |
+| Month encoding | Integer 1 to 12 |
+| "Probability" | Never used |
+| Rule as baseline and fallback | Every month stores two sets: the live set, and a pure rule set under `rule-v1`. Each row also stores its source |
+| Which tests | A1, A3 with ablation, Precision@K (Nehemiah). A4 loss curves (Dan, while training) |
+
+## 3. Decisions: things the plan did not cover
+
+| # | Question | Decision |
+| :-- | :-- | :-- |
+| 1 | The plan has the system starting empty, so "predicted versus actual" would have nothing to show | Replay past months with `backfill`. Replayed rows are marked `replayed`, so nobody claims they were live |
+| 2 | A model trained on all data would cheat in a replay | Demo model: `train --month 2025-03`, which learns from months up to 2024-12. Its replay covers 2025-03 to 2026-09. `score` refuses earlier months |
+| 3 | The champion rule says promote only if better than the rule, but Dan finds neither beats the base rate | The **first** XGBoost version is promoted as "under evaluation", because comparing it with the rule is the project's question. From the second version on, the champion rule applies in full |
+| 4 | Rule scores can be negative or above 1; the API promises 0 to 1 | Rank on the raw value, then clip for storage. The order is preserved |
+| 5 | Who writes database code for score, evaluate and train | Stream 1. Streams 2 and 3 only supply functions |
+| 6 | Outcome timing against the 1,209 count | Golden numbers label every row with any future price. Live outcomes wait until 3 months have passed |
+| 7 | Alerts whose market never reports again | Status `no_data`, separate from `pending`, left out of all metrics |
+| 8 | Recall when a spike was in an unscored market | It counts as missed. Outcomes are stored for all reporting markets |
+| 9 | WFP revises an old price | Keep the first stored price and log the count, so old predictions stay reproducible |
+| 10 | "Monthly schedule" with irregular updates | Check daily at 06:00 Nairobi time; act only when a new month appears |
+| 11 | "Re-run leaves the database unchanged" against a run log | `pipeline_runs` is the log and is exempt |
+| 12 | Should the API load the model | No. It only reads the database. Only `score` loads the model |
+| 13 | How retrain works from the API | It runs in the background in the API container, which uses the same image |
+| 14 | Mock server | Prism on port 4010, from `openapi.json` |
+| 15 | Folder names | `stream_1` to `stream_4` |
+| 16 | Demo data source | The live service uses HDX. First start and all tests use the pinned file |
+| 17 | pandas version | 2.3.3 instead of 3.x, which changes text columns and could break Colab code |
+| 18 | Host ports 5432 to 5435 and 5173 are used by other containers | Database on host port 5440, dashboard on 5180. All host ports can be changed in `.env`; container ports stay standard |
+
+## 4. Differences from the plan (all small additions)
+
+* Tables: `unscored_markets` (Jack's "not scored" box needs reasons) and `schema_migrations`.
+* Columns: `trigger` in pipeline_runs, `not_scored_count` in data_health.
+* Commands: backfill, promote, import-model, import-evaluation and setup commands.
+* API: an optional `model_version_id` on alerts and accuracy.
+* Freeze: the plan's date was 17 December. The contracts are tagged `v1.0` in prompt P3. Teammates can object with a reason until Stream 2 integration starts; otherwise it stands.
+* Branches: `dev` plus feature branches, as you asked, instead of one branch per person.
+
+## 5. Risks in the plan and how they are handled
+
+| Risk | Handling |
+| :-- | :-- |
+| Few positive events | Every window stores n_positive, n_alerts and base_rate |
+| Leakage | Features use prices up to M only; training guard; a test that changes future prices |
+| Different labels in code and paper | One label function, tested on the golden numbers |
+| Data file changes | CSV and checksum committed |
+| Contract drift | Spec check in CI, handoff validation, change rule |
+| Evaluation lag | `pending`, `no_data`, `spike`, `no_spike` are separate |
+| Noisy accuracy | 6 and 12 month windows |
+| No new WFP data | `waiting` status; old alerts never repeated |
+| Silent model swap | Only `promote` changes the active model |
+
+**A risk the plan missed.** When 5 or fewer markets report, every scored market becomes an alert, so ranking cannot change Precision@K. The cap binds in only 32 of 248 months. Overall Precision@K will therefore look almost the same for the model and the rule. We store `n_months_cap_binds`, and Nehemiah should report those 32 months separately, beside PR-AUC.
+
+## 6. Stubs
+
+| Stub | Real or fake | Replaced by |
+| :-- | :-- | :-- |
+| build_features, label_market_months, rule_predict | Complete and correct | Nehemiah |
+| evaluate | Complete except pr_auc and brier, which are null | Nehemiah |
+| apply_gate, top_k_alerts | Complete and correct | Dan |
+| model_predict | **Fake scores** | Dan |
+| train_model | **Fake artifact** | Dan |
+| Dashboard | None; Jack uses the mock on port 4010 | Jack |
+
+Switches: `STREAM2_IMPL` and `STREAM3_IMPL` in `.env`. Stub versions have IDs starting `stub-`, and the API returns `is_stub` as true. Never present stub scores as results.
+
+## 7. How testing works without the others
+
+* The stubs satisfy the same signatures as the real functions, so every command, table and endpoint runs from start to finish.
+* Golden numbers use the pinned CSV and the complete label stub, so they already prove the data work.
+* Outcome timing and safe re-runs use small made-up price histories.
+* The API is checked against its own spec. Jack's screens are checked against the same spec through the mock.
+* Not tested until integration: real model quality, real pr_auc and brier, and the dashboard.
+
+## 8. Integration
+
+Order: Stream 2, Stream 3, Stream 4. One at a time. Prompts I1 to I3 do the work.
+
+| Step | Needed from them | Accepted when |
+| :-- | :-- | :-- |
+| I1 Stream 2 | `stream_2/` with `contract_api.py` | On the pinned data, their features, labels and rule scores equal the stub's exactly (1e-9); golden numbers pass; pr_auc and brier are filled |
+| I2 Stream 3 | `stream_3/` with `contract_api.py` | Their gate and top-K equal the stub's; a model trains, is promoted, and is replayed from 2025-03; no stub rows remain |
+| I3 Stream 4 | `stream_4/` with a Dockerfile serving container port 5173 (host 5180) | All five screens show real data; `docker compose up` starts all four services |
+
+After I2, reset the database volume once, because it holds stub predictions.
+
+**If a stream is late.** Stream 2: demo on its stubs, which are correct; only pr_auc and brier are missing. Stream 3: demo with `rule-v1` active, never with the fake model. Stream 4: demo from the API docs page.
+
+## 9. Still open
+
+| Item | Who decides | Effect if never settled |
+| :-- | :-- | :-- |
+| Official presentation date and slot | Lecturer | None on the build. We aim to be demo-ready on 29 December |
+| GitHub handles for CODEOWNERS | Each member sends theirs | CODEOWNERS stays commented out |
+| Approval of contracts v1.0 | Nehemiah, Dan and Jack | Stands by default (plan rule) |
+| Sign-off of the first real model | Nehemiah, after I2 | The demo runs on the rule |
+| Automatic retraining, admin screen, A2, A5, calibration | Not planned | Future work slide |
+
+## 10. Messages to send
+
+**All:** Contracts v1.0 are in `contracts/`. Branch from `dev` and change only your own folder. Object with a reason before integration, or they stand. Folders are `stream_1` to `stream_4`. Send me your GitHub handle.
+
+**Nehemiah:** Your functions and signatures are in `contracts/03_model_interface.md`. Expose them in `stream_2/contract_api.py`; you need no database code. Start from `contracts/samples/`. Labels take the maximum over whichever of the next 3 months exist. Please report the 32 months with more than 5 markets separately. The ablation and expanding-window results are yours; send them as an evaluation_results Parquet file, with `rule-v1` or `xgboost` as the version.
+
+**Dan:** Gate 0.34 is adopted. Rename `stream3` to `stream_3` and expose four functions in `stream_3/contract_api.py`. I do the database side of score and train. Keep the rule score unclipped; I clip after ranking. The demo model trains on months up to 2024-12.
+
+**Jack:** Run the mock with the `mock` profile, port 4010, and generate types from `contracts/openapi.json`. Use `not_scored`, the `no_data` status and "risk score". For the rule list, call alerts with `model_version_id=rule-v1`. Metrics come from evaluation; accuracy returns counts only. Your app keeps port 5173 inside its container, but opens at http://localhost:5180. If you run Vite outside Docker on 5173, add http://localhost:5173 to `CORS_ORIGINS` in your own `.env`.
+
+## 11. NEXT STEPS (starting point)
+
+1. Do the setup in `PROMPTS.md`, then run P1 to P9 in order.
+2. Push `dev` and the `v1.0` tag after P3, so Jack can start, and `dev` again after P5, which adds the sample files for Nehemiah and Dan. Pushing is yours, not Claude Code's.
+3. Run I1 to I3 as each stream arrives.
+4. Merge `dev` into `main` when the demo works.
+
+---
+
+# DEV LOG (Claude Code appends below this line only)
+
+# ===== [P1] REPO LAYOUT, CONTRACTS, DOCKER BASE: DONE =====
+
+28 December 2026, branch `s1/repo-setup`
+
+**Built**
+
+* Supplied `contracts/` and `stream_1/` files committed unchanged (except this entry). Both CSVs have the contract columns; `CHECKSUMS.sha256` and `SOURCE.md` added, pinned 2026-12-28.
+* `Dockerfile`, `docker-compose.yml` (db, api, pipeline, mock, web), `.env.example`, `.gitignore`, `.dockerignore`, `requirements.txt`, and `pyproject.toml` with the ruff and pytest settings.
+* Folder layout from PIPELINE.md section A, plus `stream_2`, `stream_3` and `stream_4` with a `.gitkeep`.
+* `.github/CODEOWNERS`, active, because contract 6 has all four handles. First versions of both READMEs.
+
+**Tests**
+
+* Image builds, including the supercronic SHA-1 check. `docker compose up` starts db, api and pipeline; health returns 200; the pipeline container connects to the database at `db:5432`.
+* ruff clean. pytest in the container: 1 passed.
+
+**Stubs in use**
+
+* `/api/v1/health` returns only `status`. The other contract 5 fields and the 503 when the database is down come with the real API.
+* The pipeline service runs `sleep infinity`. Replaced by migrate, bootstrap and supercronic.
+* `test_placeholder.py`. Replaced by the real tests.
+
+**Notes**
+
+* The `mock` and `web` services are defined but were not started: `contracts/openapi.json` and `stream_4/Dockerfile` do not exist yet.
+* Section 9 above still lists the GitHub handles as open, but contract 6 has them. The contract was followed.
+* pytest shows one deprecation warning: Starlette's test client now prefers `httpx2` over `httpx`. The pinned version was kept.
+
+**NEXT STEPS**
+
+* Jilton: run P2.
+* Jilton: check that the four handles in CODEOWNERS are right and have write access to the repo.
+* Jilton: push `dev` after P3, as in section 11. Nothing has been pushed.
