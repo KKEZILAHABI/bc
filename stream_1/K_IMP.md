@@ -252,3 +252,44 @@ After I2, reset the database volume once, because it holds stub predictions.
 * Jilton: decide whether removing `not_implemented` from the spec needs the contract change rule.
 * Jilton: run `docker compose up -d --force-recreate api pipeline` once, so that the running containers use the new code. Then run P4.
 * Jack: start the mock with `docker compose --profile mock up -d mock` and generate types from `contracts/openapi.json`.
+
+# ===== [P4] MAIZE PRICE INGEST: DONE =====
+
+28 December 2026, branch `s1/ingest`
+
+**Built**
+
+* `stream_1/ingest/clean.py`: the 8 steps of contract 1, with a count of dropped rows per reason.
+* `stream_1/ingest/sources.py`: the pinned source with its SHA-256 check, and the HDX source (60 second timeout, 3 attempts, 10 seconds apart).
+* `python -m stream_1.pipeline ingest --month M [--source pinned|hdx]`: inserts new market-months only, logs "revisions ignored", and prints a summary.
+* `stream_1/pipeline/runs.py`: writes the `pipeline_runs` row in its own transactions, for every later command to use. `stream_1/common/months.py`: month arithmetic.
+
+**Decisions by Jilton in this task**
+
+* Rows were added but month M is not in the file: `waiting`. The rows are kept, and the later steps do not run.
+* From HDX, month M is in the file and not stored, but older than the latest stored month - 3: `skipped`, with a log warning.
+
+**Tests**
+
+* ruff clean. Full suite in the container: 169 tests, all passed, including the three mock tests with the mock running.
+* All golden numbers that need no label match: 20 markets, 1,257 market-months, 248 months, median 5, mean 5.07, range 1 to 16, cap binds in 32 months, 7 markets with 36 months, 5 with 63.
+* Checked by hand, outside the tests and without a database: the real HDX file downloads and cleans. It has 20 markets and 1,261 market-months, up to 2026-11.
+
+**Stubs in use**
+
+* None new.
+
+**Notes**
+
+* `--month` is required on `ingest`, because contract 3 says every monthly command takes it and `pipeline_runs.month` cannot be null. `run --scheduled` has no month, so the prompt that builds it must say which month its ingest row gets.
+* Stored markets are never updated, so a later change of name or coordinates in the WFP file is ignored.
+* An empty coordinate is looked up in the pinned `wfp_markets_ken.csv`, also when the prices come from HDX.
+* A price that is text and not a number stops the ingest. Only an empty, zero or negative price is dropped. The pinned file has none of these in the two series.
+* With an empty database, HDX loads the full history, because there is no latest stored month yet.
+* The main database was not filled: bootstrap needs `prices_monthly` to be empty.
+
+**NEXT STEPS**
+
+* Jilton: run P5, which adds the sample files for Nehemiah and Dan, then push `dev` as in section 11. Nothing has been pushed.
+* Jilton: do not run `ingest` on the main database before bootstrap has run, or bootstrap will do nothing.
+* Jilton: decide the month of the ingest row for `run --scheduled` before the prompt that builds it.
