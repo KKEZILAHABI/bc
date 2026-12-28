@@ -197,6 +197,12 @@ def test_bad_body(client: TestClient, admin_api_key: str, body: str) -> None:
     assert_error(response, 422, "invalid_request")
 
 
+def test_malformed_json_is_refused_before_the_key_is_checked(client: TestClient) -> None:
+    headers = {"Content-Type": "application/json"}
+    response = client.post("/api/v1/admin/retrain", content="{not json", headers=headers)
+    assert_error(response, 422, "invalid_request")
+
+
 def test_unknown_url(client: TestClient) -> None:
     assert_error(client.get("/api/v1/nothing"), 404, "not_found")
     assert_error(client.get("/nothing"), 404, "not_found")

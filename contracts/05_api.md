@@ -65,6 +65,14 @@ Header `X-Admin-Key`, compared with `ADMIN_API_KEY` from `.env`. If the variable
 
 **POST /admin/promote/{model_version_id}**: returns 200 with the model version. Also used to roll back.
 
+## Notes
+
+Clarifications confirmed by Jilton on 28 December 2026. They change no route, field or code, and `openapi.json` is the same.
+
+* Retrain without a month on an empty database returns 422 `invalid_request`, because there is no newest data month.
+* A malformed JSON body returns 422 `invalid_request` before the key is checked. Nothing runs.
+* `not_implemented` stays in the spec as a reserved code. No route returns it.
+
 ## Mock for the dashboard
 
 Every response model carries one realistic example, using real market names. Prism serves `openapi.json` on port 4010.
