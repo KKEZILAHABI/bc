@@ -75,3 +75,10 @@ def empty_database_url(database_url: str) -> Iterator[str]:
     yield database_url
     _drop_tables(database_url)
     migrate(database_url)
+
+
+@pytest.fixture
+def fresh_database_url(empty_database_url: str) -> str:
+    """URL of the test database with empty tables, for code that commits."""
+    migrate(empty_database_url)
+    return empty_database_url
