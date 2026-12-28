@@ -293,3 +293,54 @@ After I2, reset the database volume once, because it holds stub predictions.
 * Jilton: run P5, which adds the sample files for Nehemiah and Dan, then push `dev` as in section 11. Nothing has been pushed.
 * Jilton: do not run `ingest` on the main database before bootstrap has run, or bootstrap will do nothing.
 * Jilton: decide the month of the ingest row for `run --scheduled` before the prompt that builds it.
+
+# ===== [P5] STUBS, ADAPTERS, HANDOFF VALIDATION: DONE =====
+
+28 December 2026, branch `s1/stubs-adapters`
+
+**Built**
+
+* `stream_1/stubs/stream2_stub.py` and `stream3_stub.py`: the eight functions of contract 3.
+* `stream_1/adapters/`: `stream2()` and `stream3()` return the stub or the real module, from `STREAM2_IMPL` and `STREAM3_IMPL`. With `real`, a missing `contract_api.py` or function raises `AdapterError`, which names what is missing. No fallback.
+* `stream_1/common/handoff.py` and `python -m stream_1.pipeline validate-handoff --kind K --path FILE`: lists every broken rule of contract 4, exit code 1.
+* `python -m stream_1.pipeline export-samples`, and the committed `contracts/samples/`: prices (1,257 rows), markets (20) and features with label (1,257, of which 48 have a null label).
+
+**Tests**
+
+* ruff clean. Full suite in the container: 223 tests, all passed, including the three mock tests with the mock running.
+* The remaining golden numbers match: 1,209 labelled, 313 positive (25.89%), 47.96% in February and March, 3.96% in July. Every row of the table in contract 1 is now tested.
+* Checked by hand: `export-samples` with `STREAM2_IMPL=real` stops with the clear error and leaves the samples unchanged.
+
+**Stubs in use**
+
+| Stub | State | Replaced by |
+| :-- | :-- | :-- |
+| `build_features` | Complete | Nehemiah, I1 |
+| `label_market_months` | Complete | Nehemiah, I1 |
+| `rule_predict` | Complete | Nehemiah, I1 |
+| `evaluate` | Complete except `pr_auc` and `brier`, always null | Nehemiah, I1 |
+| `apply_gate` | Complete | Dan, I2 |
+| `top_k_alerts` | Complete | Dan, I2 |
+| `model_predict` | **Fake**: 0.26 + 0.5 x chg_1m, clipped to 0 to 1; the artifact is not read | Dan, I2 |
+| `train_model` | **Fake**: writes a small JSON file that says it is a stub; model is `stub` | Dan, I2 |
+
+From earlier tasks, still in place: ten API routes return `not_implemented`, and the pipeline service sleeps after `migrate`.
+
+**Notes**
+
+Where the contracts leave a detail open, the stubs read them as follows. Nehemiah and Dan should match this, or object.
+
+* `n_months_cap_binds` and `n_months` count every reporting market-month in outcomes, also those with a null label, because a market reports if it has a price. Null labels are left out of the other counts.
+* A ratio with nothing to divide by (no judged alerts, no spikes) is null, not 0.
+* `evaluate` stops with an error if a prediction has no row in outcomes, because outcomes must hold all reporting markets.
+* `markets_reporting` in `top_k_alerts` is one whole number, so the function ranks one month per call and refuses more.
+* `n_rows` from the fake `train_model` counts labelled rows only.
+* `validate-handoff` accepts only `rule-v1` and `xgboost` as the version in an evaluation_results file, as contract 4 says for offline files.
+* The samples come from the adapter, so with `STREAM2_IMPL=real` the features sample comes from Nehemiah's code.
+
+**NEXT STEPS**
+
+* Jilton: push `dev`, so that Nehemiah and Dan get the samples, as in section 11. Nothing has been pushed.
+* Jilton: decide the month of the ingest row for `run --scheduled` before the prompt that builds it (still open from P4). Then run P6.
+* Nehemiah: start from `contracts/samples/prices.parquet` and `markets.parquet`; compare your functions with `stream2_stub.py`; check files with `validate-handoff`.
+* Dan: use `contracts/samples/features.parquet` until Stream 2 publishes its own; compare your gate and top-K with `stream3_stub.py`.
