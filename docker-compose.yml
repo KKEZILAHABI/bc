@@ -50,8 +50,13 @@ services:
 
   pipeline:
     <<: *app
-    # The sleep is a placeholder: it stays alive until the scheduler is built
-    command: ["sh", "-c", "python -m stream_1.pipeline migrate && exec sleep infinity"]
+    command:
+      - sh
+      - -c
+      - >-
+        python -m stream_1.pipeline migrate
+        && python -m stream_1.pipeline bootstrap
+        && exec supercronic stream_1/pipeline/crontab
 
   web:
     build: ./stream_4

@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     stream3_impl: Literal["stub", "real"] = "stub"
     admin_api_key: SecretStr = SecretStr("")
     cors_origins: str = "http://localhost:5180"
+    git_sha: str = "dev"
 
 
 @lru_cache
