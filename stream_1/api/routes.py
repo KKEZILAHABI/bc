@@ -40,11 +40,8 @@ def _spec(model: type[BaseModel], *codes: str, status: int = 200) -> dict[str, A
     }
 
 
-def _scaffold(model: type[BaseModel], *codes: str, status: int = 200) -> dict[str, Any]:
-    """Like _spec, with not_implemented declared too.
-
-    No route returns it any more, but the frozen v1.0 spec declares it.
-    """
+def _with_reserved(model: type[BaseModel], *codes: str, status: int = 200) -> dict[str, Any]:
+    """Like _spec, with not_implemented declared too: reserved in contract 5, never returned."""
     return _spec(model, *codes, "not_implemented", status=status)
 
 
@@ -63,7 +60,7 @@ def health(conn: Connection) -> HealthResponse:
     return queries.read_health(conn)
 
 
-@router.get("/markets", **_scaffold(MarketsResponse))
+@router.get("/markets", **_with_reserved(MarketsResponse))
 def markets(conn: Connection) -> MarketsResponse:
     """List the markets, sorted by name."""
     return MarketsResponse(markets=queries.read_markets(conn))
@@ -71,7 +68,7 @@ def markets(conn: Connection) -> MarketsResponse:
 
 @router.get(
     "/markets/{market_id}/prices",
-    **_scaffold(MarketPricesResponse, "market_not_found", "invalid_request"),
+    **_with_reserved(MarketPricesResponse, "market_not_found", "invalid_request"),
 )
 def market_prices(conn: Connection, market_id: int) -> MarketPricesResponse:
     """One market's price for every calendar month; null where there is no price."""
@@ -80,7 +77,9 @@ def market_prices(conn: Connection, market_id: int) -> MarketPricesResponse:
 
 @router.get(
     "/alerts",
-    **_scaffold(AlertsResponse, "month_not_scored", "model_version_not_found", "invalid_request"),
+    **_with_reserved(
+        AlertsResponse, "month_not_scored", "model_version_not_found", "invalid_request"
+    ),
 )
 def alerts(
     conn: Connection,
@@ -92,7 +91,7 @@ def alerts(
 
 
 @router.get(
-    "/accuracy", **_scaffold(AccuracyResponse, "model_version_not_found", "invalid_request")
+    "/accuracy", **_with_reserved(AccuracyResponse, "model_version_not_found", "invalid_request")
 )
 def accuracy(
     conn: Connection,
@@ -104,26 +103,27 @@ def accuracy(
 
 
 @router.get(
-    "/evaluation", **_scaffold(EvaluationResponse, "model_version_not_found", "invalid_request")
+    "/evaluation",
+    **_with_reserved(EvaluationResponse, "model_version_not_found", "invalid_request"),
 )
 def evaluation(conn: Connection, model_version_id: ModelVersionQuery = None) -> EvaluationResponse:
     """Stored metrics of a model version; by default the active one."""
     return queries.read_evaluation(conn, model_version_id)
 
 
-@router.get("/data-health", **_scaffold(DataHealthResponse))
+@router.get("/data-health", **_with_reserved(DataHealthResponse))
 def data_health(conn: Connection) -> DataHealthResponse:
     """Reporting and missing-data counts for each month, oldest first."""
     return DataHealthResponse(months=queries.read_data_health(conn))
 
 
-@router.get("/model-versions", **_scaffold(ModelVersionsResponse))
+@router.get("/model-versions", **_with_reserved(ModelVersionsResponse))
 def model_versions(conn: Connection) -> ModelVersionsResponse:
     """All model versions, newest first."""
     return ModelVersionsResponse(model_versions=queries.read_model_versions(conn))
 
 
-@router.get("/pipeline-runs", **_scaffold(PipelineRunsResponse, "invalid_request"))
+@router.get("/pipeline-runs", **_with_reserved(PipelineRunsResponse, "invalid_request"))
 def pipeline_runs(
     conn: Connection, limit: Annotated[int, Query(ge=1, le=200)] = 50
 ) -> PipelineRunsResponse:
@@ -134,7 +134,7 @@ def pipeline_runs(
 @router.post(
     "/admin/retrain",
     dependencies=[Depends(admin.require_admin_key)],
-    **_scaffold(
+    **_with_reserved(
         RetrainResponse,
         "unauthorized",
         "train_in_progress",
@@ -153,7 +153,7 @@ def retrain(background: BackgroundTasks, body: RetrainRequest | None = None) -> 
 @router.post(
     "/admin/promote/{model_version_id}",
     dependencies=[Depends(admin.require_admin_key)],
-    **_scaffold(
+    **_with_reserved(
         ModelVersion,
         "unauthorized",
         "model_version_not_found",

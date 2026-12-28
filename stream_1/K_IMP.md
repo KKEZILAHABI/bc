@@ -481,3 +481,89 @@ Details the documents leave open, read as follows. Object if one is wrong.
 * Jilton: do not promote a stub version on the main database; `rule-v1` stays active until I2.
 * Jilton: decide whether `not_implemented` leaves the spec, under the contract change rule.
 * Dan: a retrain runs `train_model` inside the API container. With `STREAM3_IMPL=real` it registers an `xgb-` candidate.
+
+# ===== [P9] CI, READMES AND FINAL VERIFICATION: DONE =====
+
+28 December 2026, branch `s1/ci-docs`
+
+**Built**
+
+* `.github/workflows/ci.yml`: every check of DEVOPS section E, on every push and pull request.
+* Root `README.md` and `stream_1/README.md`, completed from the outlines in DEVOPS section F.
+* Notes in `contracts/05_api.md`, and a test that a malformed body is refused before the key is checked. `_scaffold` in `api/routes.py` is now `_with_reserved`; behaviour and `contracts/openapi.json` are unchanged.
+
+**Decisions by Jilton in this task**
+
+* Retrain without a month on an empty database returns 422 `invalid_request`.
+* A malformed JSON body returns 422 before the key is checked.
+* `not_implemented` stays in the spec as reserved. No route returns it. `openapi.json` does not change. This closes the item open since P3.
+* `ADMIN_API_KEY` is set in Jilton's `.env`. It is never printed, logged or committed. Tests set their own key and do not depend on it.
+
+**Definition of done**
+
+| Point | Result | Proof |
+| :-- | :-- | :-- |
+| `docker compose up` serves the real data | Met | After `docker compose down -v`: db and api healthy in 19 seconds, bootstrap finished and the schedule loaded in 52. Alerts, accuracy, evaluation, data-health and pipeline-runs return 200 with real rows; the latest month was then 2026-09 |
+| A monthly run starts by hand | Met | `run --month 2026-09` ended with exit code 0. After a second run, a dump of every table except `pipeline_runs` was identical |
+| A monthly run starts on schedule | Met | supercronic logged `read crontab` with time zone Africa/Nairobi. The crontab's command, on a temporary every-minute schedule, was started twice by supercronic and succeeded both times (`waiting`). The 06:00 trigger itself was not waited for |
+| The golden-number tests pass | Met | In the full suite below, on the pinned file, whose checksums match |
+
+`run --scheduled` by hand ended as `success`: HDX was reached and had two new months, 2026-10 and 2026-11 (4 market-months). Both were scored. Repeating it gave `waiting`.
+
+**Tests**
+
+* ruff clean. Full suite in the container: 359 tests, 359 passed, none skipped (the mock was running). Run as three parts side by side, each with its own test database.
+* The steps of `ci.yml` were run on a fresh clone in a plain `python:3.12` container with its own PostgreSQL 16, no `.env` and no admin key: all pass (356 passed, 3 mock tests skipped). The workflow has not run on GitHub yet, because nothing is pushed.
+* Every documented command was tried. Those that would change the main database, such as `train`, `promote` and the imports, ran on a throwaway database. The steps for a new pinned file were tried with the present file only.
+
+**Stubs in use**
+
+None new. All stubs still in use:
+
+| Stub | Real or fake | Replaced by |
+| :-- | :-- | :-- |
+| `build_features`, `label_market_months`, `rule_predict` | Complete and correct | Nehemiah, I1 |
+| `evaluate` | Complete except `pr_auc` and `brier`, which are null | Nehemiah, I1 |
+| `apply_gate`, `top_k_alerts` | Complete and correct | Dan, I2 |
+| `model_predict` | **Fake scores** | Dan, I2 |
+| `train_model` | **Fake artifact** | Dan, I2 |
+| Dashboard | None; the mock on port 4010 stands in | Jack, I3 |
+
+The main database holds `rule-v1` sets only.
+
+**What failed**
+
+* The device froze during this task. The work was resumed from the uncommitted files, and step 3 was done again from nothing.
+* Two lines in `api/routes.py` were longer than 100 characters, so ruff failed. Fixed.
+* After `docker compose down -v` an old mock container could not start, because `down` without the profile leaves it behind on a deleted network. The reset steps in `stream_1/README.md` now name the profile.
+
+**Notes**
+
+* The main database is now ahead of the pinned file: its latest month is 2026-11. A reset goes back to 2026-09 until the next scheduled run.
+* The ingest log shows the full HDX download address, which contains a temporary signature of HDX's storage. It is not one of our secrets. Not changed; Jilton may decide to hide it.
+* Section 9 says that CODEOWNERS is commented out until the handles arrive. The handles are in contract 6 and CODEOWNERS is active.
+
+**NEXT STEPS**
+
+1. **Jilton, now:** push `dev` (`git push origin dev`), and the tag if it is not there yet (`git push origin v1.0`). Check that the first CI run is green. Check that the four CODEOWNERS handles have write access.
+2. **Nehemiah delivers** `stream_2/contract_api.py` with `build_features`, `label_market_months`, `rule_predict` and `evaluate` (contract 3), with `pr_auc` and `brier` filled. Also an evaluation_results Parquet file with the ablation and expanding-window results, with `rule-v1` or `xgboost` as the version, and the 32 months with more than 5 markets reported separately.
+3. **I1, Stream 2:** merge, set `STREAM2_IMPL=real`. Accepted when features, labels and rule scores equal the stub's on the pinned data (1e-9), the golden numbers pass, and `pr_auc` and `brier` are filled.
+4. **Dan delivers** `stream_3/contract_api.py` with `apply_gate`, `model_predict`, `top_k_alerts` and `train_model` (contract 3). Gate 0.34, seed 42, rule score unclipped, native XGBoost JSON. The demo model trains on months up to 2024-12.
+5. **I2, Stream 3:** merge, set `STREAM3_IMPL=real`, build with `GIT_SHA=$(git rev-parse --short HEAD) docker compose build`, and reset the volumes once. Then `train --month 2025-03`, `promote`, `backfill --from 2025-03 --to 2026-09`, and load Nehemiah's file with `import-evaluation`. Accepted when the gate and top-K equal the stub's, a model trains, is promoted and is replayed from 2025-03, and no stub rows remain.
+6. **Nehemiah, after I2:** sign off the first real model. Until then the demo runs on `rule-v1`.
+7. **Jack delivers** `stream_4/` with a Dockerfile serving container port 5173 (host 5180), and five screens built on types from `contracts/openapi.json`. "Risk score", never "probability"; show `not_scored` and `no_data`.
+8. **I3, Stream 4:** merge, take `web` out of its profile, add the dashboard job to CI. Accepted when all five screens show real data and `docker compose up` starts all four services.
+9. **Everyone:** object to contracts v1.0 with a reason before integration, or they stand.
+10. **Jilton:** merge `dev` into `main` when the demo works. We aim to be demo-ready on 29 December; the official date is still open.
+
+**Demo steps**
+
+1. The day before: `docker compose --profile mock down -v`, then `docker compose up -d`. Wait about a minute, until `docker compose logs pipeline` shows `read crontab`. After I2, repeat the training, promotion and backfill of step 5.
+2. Open the dashboard at http://localhost:5180, or http://localhost:8000/docs if Stream 4 is late.
+3. Show `/health`, then `/alerts`: the ranked markets, and the ones that could not be scored with the reason.
+4. Show `/accuracy` and `/evaluation`: how past alerts turned out, compared with the rule.
+5. Run a month by hand twice: `docker compose run --rm api python -m stream_1.pipeline run --month 2026-09`. The second run changes nothing. Show both in `/pipeline-runs`.
+6. Run `run --scheduled`. After a reset it fetches the newer months from HDX, now 2026-10 and 2026-11, and `/alerts` moves to the newest one. Without internet, skip this step.
+7. Say the limits: the score is not a probability, the model is under evaluation, the data is thin, and replayed alerts were not live warnings. Never show stub scores as results.
+
+If a stream is late, follow section 8: Stream 2, use its stubs; Stream 3, keep `rule-v1` active; Stream 4, use the API docs page.

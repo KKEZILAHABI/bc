@@ -1,6 +1,6 @@
 # Stream 1: data, database, pipeline, API and scheduler
 
-Owner: Jilton. The database tables, the API contract, all pipeline commands and all routes of the API are built.
+Owner: Jilton. Stream 1 owns the price data and its cleaning, the PostgreSQL tables, the monthly pipeline and its schedule, the API, and the repo itself: `contracts/`, Docker, CI and the root `README.md`. It calls the functions of Streams 2 and 3 and does all their database work.
 
 | Path | Holds |
 | :-- | :-- |
@@ -14,7 +14,7 @@ Owner: Jilton. The database tables, the API contract, all pipeline commands and 
 | `data/raw/` | Pinned CSVs, their checksums and source |
 | `tests/` | All tests |
 
-Setup, ports and the test commands are in the root `README.md`. Environment variables are listed in `.env.example`. Decisions and the development log are in `K_IMP.md`.
+Setup, ports and the mock are in the root `README.md`. Decisions and the development log are in `K_IMP.md`.
 
 ## Commands
 
@@ -41,6 +41,34 @@ Setup, ports and the test commands are in the root `README.md`. Environment vari
 
 `ingest` ends as `success` (rows added), `skipped` (nothing new), `waiting` (M is not in the file yet; not an error) or `failed` (exit code 1, reason in `pipeline_runs.error`).
 
+## Environment variables
+
+Set them in `.env`, copied from `.env.example`. Containers read it only when they are created, so run `docker compose up -d --force-recreate api pipeline` after a change.
+
+| Variable | Default | Meaning |
+| :-- | :-- | :-- |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | maize, change-me, maize | The database account. Used only when the database volume is first created |
+| `DB_PORT`, `API_PORT`, `WEB_PORT`, `MOCK_PORT` | 5440, 8000, 5180, 4010 | Ports on your computer. Container ports never change |
+| `DATABASE_URL` | database `maize` on `db:5432` | The main database, as seen from the containers |
+| `TEST_DATABASE_URL` | database `maize_test` on `db:5432` | Used only by the tests |
+| `DATA_SOURCE` | `hdx` | `hdx` or `pinned`: where `ingest` and `run` read prices |
+| `STREAM2_IMPL`, `STREAM3_IMPL` | `stub` | `stub` or `real` |
+| `ADMIN_API_KEY` | empty | Key of the admin calls. Empty disables them. Never commit it |
+| `CORS_ORIGINS` | http://localhost:5180 | Browser origins that may call the API, separated by commas |
+| `TZ` | Africa/Nairobi | Time zone of the containers |
+| `GIT_SHA` | dev | Not in `.env.example`. Stored with each model version and part of its ID. Build with it before a real training: `GIT_SHA=$(git rev-parse --short HEAD) docker compose build` |
+
+## How a month is processed
+
+`run` does these steps for month M and stops at the first failure. Each step is one transaction and one row in `pipeline_runs`.
+
+1. **ingest:** read the CSV, clean it and add new market-months. A stored price is never changed.
+2. **outcomes:** judge the rows of M-3 and earlier: did the price rise by 15% or more within three months?
+3. **score:** build features from prices up to M. Store the ranked `rule-v1` set and, if a model is active, its set.
+4. **evaluate:** compute the metrics of the last 12 and 6 matured months, and the data health of M.
+
+Running a month again changes nothing except the log.
+
 ## Admin calls
 
 Both need the header `X-Admin-Key` with the value of `ADMIN_API_KEY` from `.env`. If that is empty, they return 503 `admin_disabled`. After changing it, run `docker compose up -d --force-recreate api`.
@@ -63,6 +91,34 @@ The pipeline container runs `migrate`, `bootstrap`, then supercronic with `pipel
 1. Add the next numbered file to `db/migrations/`, for example `0002_short_name.sql`. Never edit a file that is already merged. Leave out `BEGIN` and `COMMIT`: the runner puts each file in its own transaction.
 2. Regenerate the copy in `contracts/`: `docker compose run --rm api python -m stream_1.db.migrations.schema_copy`. A test fails if it differs.
 
-## Test database
+## Updating the pinned file
 
-Tests create `maize_test` (from `TEST_DATABASE_URL`) if needed and rebuild its tables from the migrations. They refuse to run if it is the same database as `DATABASE_URL`. Do not run two test runs at once: they share this database.
+The tests, `bootstrap` and `ingest --source pinned` use `data/raw/`. The golden numbers in contract 1 belong to this exact file, so a new file is a contract change (see `contracts/README.md`).
+
+1. Replace the CSV files in `stream_1/data/raw/`.
+2. Write the new checksums: `cd stream_1/data/raw && sha256sum wfp_food_prices_ken.csv wfp_markets_ken.csv > CHECKSUMS.sha256`. Check them with `sha256sum -c CHECKSUMS.sha256`.
+3. Update the date in `SOURCE.md`. If the last month changes, also update `PINNED_LAST_MONTH` in `ingest/sources.py` and `BOOTSTRAP_TO` in `pipeline/run.py`.
+4. Regenerate the samples with `export-samples`, then run the tests. Golden numbers that differ are agreed in the contract change first, never edited just to pass.
+
+## Tests
+
+```bash
+docker compose run --rm api ruff check .
+docker compose run --rm api pytest
+docker compose run --rm api pytest stream_1/tests/test_stubs.py
+```
+
+Tests create `maize_test` (from `TEST_DATABASE_URL`) if needed and rebuild its tables from the migrations. They refuse to run if it is the same database as `DATABASE_URL`. Do not run two test runs at once: they share this database. Tests never use the internet, and set their own admin key. CI (`.github/workflows/ci.yml`) runs the same checks on every push and pull request.
+
+## Troubleshooting
+
+| Problem | What to do |
+| :-- | :-- |
+| `port is already allocated` or `address already in use` | Another program uses the port. Change `DB_PORT`, `API_PORT`, `WEB_PORT` or `MOCK_PORT` in `.env`, then `docker compose up -d` |
+| `checksum mismatch for wfp_food_prices_ken.csv` | The pinned file was changed. Restore it with `git checkout -- stream_1/data/raw`, or follow "Updating the pinned file" |
+| Status `waiting` | Not an error: WFP has not published that month yet. The daily run tries again |
+| A step has status `failed` | Read `error` in http://localhost:8000/api/v1/pipeline-runs, or `docker compose logs pipeline`. The next scheduled run tries the month again |
+| Admin calls return 503 `admin_disabled` | Set `ADMIN_API_KEY` in `.env`, then `docker compose up -d --force-recreate api` |
+| `password authentication failed` after changing `.env` | The database volume keeps the first password. Change it back, or reset |
+| The mock fails with `network ... not found` | It was left over from a `down` without its profile. Run `docker compose --profile mock up -d --force-recreate mock` |
+| Start again from nothing | `docker compose --profile mock down -v`, then `docker compose up -d`. This deletes the whole database, including imported models and metrics. Bootstrap takes about a minute |
