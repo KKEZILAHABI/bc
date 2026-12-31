@@ -10,14 +10,16 @@ Stream 1 API (`/api/v1`, contract 5) and nothing else.
 
 | Tab | Endpoints | Shows |
 | :-- | :-- | :-- |
-| Status bar | `/health`, `/alerts` | latest data month, month shown, markets reporting, K, alerts shown, not scored, model status ("Rule only" while `rule-v1` is active, "Under evaluation" once a trained model is), active version |
-| This month | `/alerts?month=`, `/alerts?model_version_id=rule-v1` | ranked alerts (risk score, model or rule), not-scored markets with reason, optional side-by-side rule list, stub and replayed warnings |
+| Status bar | `/health`, `/alerts` | month shown, markets reporting, alerts shown ("3 of 4", i.e. of K), not scored, and a model badge ("Rule only" while `rule-v1` is active, "Under evaluation" once a trained model is) |
+| This month | `/alerts?month=`, `/alerts?model_version_id=rule-v1`, `/markets` | previous/next month buttons; ranked alert cards (risk score, model or rule, price); a map of Kenya with alerts numbered by rank and not-scored markets as rings; not-scored markets with reason; optional side-by-side rule list; stub and replayed warnings |
 | Past alerts | `/accuracy?window=` | spike, no spike, pending, no data to judge, per alert and in total |
-| Evaluation | `/evaluation`, `/model-versions` | the pipeline's metrics for the active version; all model versions |
-| Markets | `/markets`, `/markets/{id}/prices` | price history per market, months reported |
-| Data health | `/data-health`, `/pipeline-runs` | reporting, rule fallback and not scored per month; recent pipeline runs |
+| Evaluation | `/evaluation`, `/model-versions`, `/health` | a one-line summary, then the pipeline's metrics in plain words with a short explanation each; all model versions; system details (latest data month, active version, database) |
+| Markets | `/markets`, `/markets/{id}/prices`, `/accuracy?window=12` | price history (last 3 years by default, or all years) with red dashed lines at months the market was alerted; months reported |
+| Data health | `/data-health`, `/pipeline-runs` | reporting, rule fallback and not scored per month (last 3 years by default); recent pipeline runs |
 
-The dashboard never computes a metric. The only arithmetic is "x of y judged alerts spiked" on Past alerts, from the counts the API returns.
+The layout works on phones: tables scroll sideways, the map moves under the alert cards, and the tabs scroll. The map outline of Kenya is approximate; it is for placing markets, not measuring distance.
+
+The dashboard never computes a metric. The only arithmetic is "x of y judged alerts spiked" on Past alerts, from the counts the API returns, and turning metric values into percentages on Evaluation.
 
 ## Agreed wording (contract 5)
 
@@ -42,7 +44,7 @@ cd stream_4
 npm ci
 npm run dev        # http://localhost:5173, forwards /api to the API on http://localhost:8000
 npm run dev:mock   # same, but forwards /api to the Prism mock on http://localhost:4010
-npm test           # 25 tests, run against the examples in contracts/openapi.json
+npm test           # 30 tests, run against the examples in contracts/openapi.json
 npm run build      # type check + production build
 ```
 

@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { ApiError, useAlerts } from '../api/client';
+import { ApiError, useAlerts, useMarkets } from '../api/client';
 import { RULE_VERSION_ID, type AlertsResponse } from '../api/types';
-import { AlertTable } from '../components/AlertTable';
+import { AlertList } from '../components/AlertList';
+import { MarketMap } from '../components/MarketMap';
 import { ErrorBox, Loading, NOT_SCORED_REASON, Notice } from '../components/Status';
 import { checkAlerts } from '../lib/checks';
 import { formatMonth } from '../lib/format';
@@ -11,6 +12,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 export function AlertsPage({ month, onOpenMarket }: { month?: string; onOpenMarket: (id: number) => void }) {
   const [compare, setCompare] = useState(false);
   const live = useAlerts(month);
+  const markets = useMarkets();
 
   if (live.isLoading) return <Loading what="alerts" />;
   if (live.error) {
@@ -73,14 +75,19 @@ export function AlertsPage({ month, onOpenMarket }: { month?: string; onOpenMark
         </label>
       )}
 
-      <div className={compare ? 'compare' : undefined}>
-        {r.alerts.length > 0 ? (
-          <AlertTable alerts={r.alerts} caption={`Alerts, ${r.model_version_id}`} onOpenMarket={onOpenMarket} />
-        ) : (
-          <p className="empty">No market could be scored this month.</p>
-        )}
-        {compare && <RuleList month={r.month} onOpenMarket={onOpenMarket} />}
-      </div>
+      {compare ? (
+        <div className="compare">
+          <AlertListOrEmpty alerts={r.alerts} label={`Alerts, ${r.model_version_id}`} onOpenMarket={onOpenMarket} />
+          <RuleList month={r.month} onOpenMarket={onOpenMarket} />
+        </div>
+      ) : (
+        <div className="alerts-layout">
+          <AlertListOrEmpty alerts={r.alerts} label={`Alerts, ${r.model_version_id}`} onOpenMarket={onOpenMarket} />
+          {markets.data && (
+            <MarketMap alerts={r.alerts} notScored={r.not_scored} markets={markets.data.markets} onOpenMarket={onOpenMarket} />
+          )}
+        </div>
+      )}
 
       {r.not_scored.length > 0 && (
         <section className="unscored" aria-label="Markets not scored">
@@ -111,9 +118,20 @@ function RuleList({ month, onOpenMarket }: { month: string; onOpenMarket: (id: n
   if (rule.error) return <ErrorBox error={rule.error} what="the rule list" />;
   if (!rule.data) return null;
   return rule.data.alerts.length > 0 ? (
-    <AlertTable alerts={rule.data.alerts} caption="3-month rule, same month" onOpenMarket={onOpenMarket} />
+    <AlertList alerts={rule.data.alerts} label="3-month rule, same month" onOpenMarket={onOpenMarket} />
   ) : (
     <p className="empty">The rule could not score any market this month.</p>
+  );
+}
+
+function AlertListOrEmpty({ alerts, label, onOpenMarket }: { alerts: AlertsResponse['alerts']; label: string; onOpenMarket: (id: number) => void }) {
+  return alerts.length > 0 ? (
+    <div>
+      <h3 className="list-title">{label}</h3>
+      <AlertList alerts={alerts} label={label} onOpenMarket={onOpenMarket} />
+    </div>
+  ) : (
+    <p className="empty">No market could be scored this month.</p>
   );
 }
 

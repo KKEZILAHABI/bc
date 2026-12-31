@@ -1,7 +1,8 @@
-import { useEvaluation, useModelVersions } from '../api/client';
+import { useEvaluation, useHealth, useModelVersions } from '../api/client';
 import type { MetricValue } from '../api/types';
 import { ErrorBox, Loading, Notice, UnderEvaluation } from '../components/Status';
-import { formatDateTime } from '../lib/format';
+import { formatDateTime, formatMonth } from '../lib/format';
+import { formatMetric, METRICS, metricOrder, windowLabel } from '../lib/metrics';
 
 /** Turns [window_label, metric, value] rows into one row per metric, one column per window. */
 export function pivot(results: MetricValue[]) {
@@ -11,11 +12,11 @@ export function pivot(results: MetricValue[]) {
   return { windows, metrics, value: (m: string, w: string) => cell.get(`${m}|${w}`) ?? null };
 }
 
-const fmt = (v: number | null) => (v === null ? '–' : Number.isInteger(v) ? String(v) : v.toFixed(3));
 
 export function EvaluationPage() {
   const ev = useEvaluation();
   const mv = useModelVersions();
+  const health = useHealth();
   return (
     <div className="page">
       <Notice tone="warn">
@@ -32,6 +33,7 @@ export function EvaluationPage() {
 
       <section>
         <h2>Model versions</h2>
+        <div className="table-wrap">
         {mv.isLoading && <Loading what="model versions" />}
         {mv.error && <ErrorBox error={mv.error} what="model versions" />}
         {mv.data && (
@@ -63,8 +65,48 @@ export function EvaluationPage() {
             </tbody>
           </table>
         )}
+        </div>
+      </section>
+
+      <section aria-label="System details">
+        <h2>System details</h2>
+        <div className="health">
+          <Detail label="Latest data month" value={health.data?.latest_data_month ? formatMonth(health.data.latest_data_month) : '–'} />
+          <Detail label="Active model version" value={<span className="mono">{health.data?.active_model_version_id ?? 'none'}</span>} />
+          <Detail label="Database" value={health.data?.database ?? '–'} />
+        </div>
       </section>
     </div>
+  );
+}
+
+const Detail = ({ label, value }: { label: string; value: React.ReactNode }) => (
+  <div className="stat">
+    <span className="stat-label">{label}</span>
+    <span className="stat-value">{value}</span>
+  </div>
+);
+
+/** One sentence from the newest matured 12-month window, if it has the numbers. */
+function Headline({ results }: { results: MetricValue[] }) {
+  const w = results.map((r) => r.window_label).filter((l) => l.startsWith('matured_12m_to_') && !l.endsWith('_febmar') && !l.endsWith('_rest')).sort().at(-1);
+  if (!w) return null;
+  const get = (m: string) => results.find((r) => r.window_label === w && r.metric === m)?.value ?? null;
+  const p = get('precision_at_k');
+  const base = get('base_rate');
+  const lift = get('lift_over_rule');
+  if (p === null || base === null) return null;
+  return (
+    <p className="headline">
+      Over the {windowLabel(w)}, <strong>{formatMetric('precision_at_k', p)}</strong> of the judged alerts
+      spiked, against <strong>{formatMetric('base_rate', base)}</strong> for a market picked at random.
+      {lift !== null &&
+        (lift > 0
+          ? ` The model beat the 3-month rule by ${formatMetric('lift_over_rule', lift).replace('+', '')}.`
+          : lift < 0
+            ? ` The 3-month rule did better, by ${formatMetric('lift_over_rule', -lift)}.`
+            : ' The model and the 3-month rule did equally well.')}
+    </p>
   );
 }
 
@@ -72,32 +114,40 @@ function Metrics({ id, results }: { id: string; results: MetricValue[] }) {
   if (results.length === 0) return <p className="empty">No evaluation results for {id} yet.</p>;
   const p = pivot(results);
   return (
-    <table className="table">
-      <caption>
-        Version <span className="mono">{id}</span>
-      </caption>
-      <thead>
-        <tr>
-          <th scope="col">Metric</th>
-          {p.windows.map((w) => (
-            <th key={w} scope="col" className="num">
-              {w}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {p.metrics.map((m) => (
-          <tr key={m}>
-            <td className="mono">{m}</td>
-            {p.windows.map((w) => (
-              <td key={w} className="num">
-                {fmt(p.value(m, w))}
-              </td>
+    <>
+      <Headline results={results} />
+      <div className="table-wrap">
+        <table className="table">
+          <caption>
+            Version <span className="mono">{id}</span>
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Measure</th>
+              {p.windows.map((w) => (
+                <th key={w} scope="col" className="num" title={w}>
+                  {windowLabel(w)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {metricOrder(p.metrics).map((m) => (
+              <tr key={m}>
+                <td>
+                  <div className="metric-name">{METRICS[m]?.label ?? m}</div>
+                  {METRICS[m]?.help && <div className="metric-help">{METRICS[m].help}</div>}
+                </td>
+                {p.windows.map((w) => (
+                  <td key={w} className="num">
+                    {formatMetric(m, p.value(m, w))}
+                  </td>
+                ))}
+              </tr>
             ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }

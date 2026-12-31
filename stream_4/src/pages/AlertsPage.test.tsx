@@ -10,11 +10,19 @@ import { AlertsPage } from './AlertsPage';
 describe('AlertsPage on the contract example', () => {
   it('lists the alerts in rank order with source badges', async () => {
     renderWithQuery(<AlertsPage onOpenMarket={vi.fn()} />);
-    const table = await screen.findByRole('table');
-    const rows = within(table).getAllByRole('row').slice(1);
-    expect(rows.map((r) => within(r).getAllByRole('cell')[0].textContent)).toEqual(['1', '2', '3']);
-    expect(rows[0]).toHaveTextContent('Kibuye (Kisumu)');
-    expect(within(table).getByText('Rule')).toBeInTheDocument();
+    const list = await screen.findByRole('list', { name: /^Alerts,/ });
+    const cards = within(list).getAllByRole('listitem');
+    expect(cards.map((c) => within(c).getByLabelText(/^Rank/).textContent)).toEqual(['1', '2', '3']);
+    expect(cards[0]).toHaveTextContent('Kibuye (Kisumu)');
+    expect(within(list).getByText('Rule')).toBeInTheDocument();
+  });
+
+  it('puts the alerts on the map, numbered by rank, and opens a market when clicked', async () => {
+    const open = vi.fn();
+    renderWithQuery(<AlertsPage onOpenMarket={open} />);
+    const map = await screen.findByRole('group', { name: /Map of Kenya/ });
+    await userEvent.click(within(map).getByRole('button', { name: 'Alert 1: Kibuye (Kisumu)' }));
+    expect(open).toHaveBeenCalledWith(5671);
   });
 
   it('explains why fewer alerts than K are shown', async () => {
@@ -70,7 +78,7 @@ describe('AlertsPage on the contract example', () => {
     );
     renderWithQuery(<AlertsPage onOpenMarket={vi.fn()} />);
     await userEvent.click(await screen.findByLabelText(/Compare with the 3-month rule/));
-    expect(await screen.findByRole('table', { name: '3-month rule, same month' })).toBeInTheDocument();
+    expect(await screen.findByRole('list', { name: '3-month rule, same month' })).toBeInTheDocument();
     expect(seen).toContain('rule-v1');
   });
 
