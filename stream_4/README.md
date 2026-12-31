@@ -10,7 +10,7 @@ Stream 1 API (`/api/v1`, contract 5) and nothing else.
 
 | Tab | Endpoints | Shows |
 | :-- | :-- | :-- |
-| Status bar | `/health`, `/alerts` | latest data month, month shown, markets reporting, K, alerts shown, not scored, "under evaluation", active version |
+| Status bar | `/health`, `/alerts` | latest data month, month shown, markets reporting, K, alerts shown, not scored, model status ("Rule only" while `rule-v1` is active, "Under evaluation" once a trained model is), active version |
 | This month | `/alerts?month=`, `/alerts?model_version_id=rule-v1` | ranked alerts (risk score, model or rule), not-scored markets with reason, optional side-by-side rule list, stub and replayed warnings |
 | Past alerts | `/accuracy?window=` | spike, no spike, pending, no data to judge, per alert and in total |
 | Evaluation | `/evaluation`, `/model-versions` | the pipeline's metrics for the active version; all model versions |
@@ -22,20 +22,27 @@ The dashboard never computes a metric. The only arithmetic is "x of y judged ale
 ## Agreed wording (contract 5)
 
 * The number is a **risk score**, never a probability.
-* The model is labelled **under evaluation**.
+* A trained model is labelled **under evaluation**. While `rule-v1` is active the page says **"Rule only"** and that no trained model is active.
+* A rule score of 0.00 is explained on the page: the price did not rise (scores are cut off at 0).
 * A not-scored market is never shown as "no spike".
 * `is_stub: true` shows a red "stub output" warning; `replayed: true` says the list was computed afterwards.
 
 ## Run it
 
-Needs Node 22.
+Needs Node 22.19 or newer (the test tools refuse older versions). No suitable Node? Run the tests in Docker instead:
+
+```bash
+cd stream_4
+docker run --rm -v "${PWD}:/app" -v /app/node_modules -w /app node:22 sh -c "npm ci && npm test"
+```
+
 
 ```bash
 cd stream_4
 npm ci
 npm run dev        # http://localhost:5173, forwards /api to the API on http://localhost:8000
 npm run dev:mock   # same, but forwards /api to the Prism mock on http://localhost:4010
-npm test           # 24 tests, run against the examples in contracts/openapi.json
+npm test           # 25 tests, run against the examples in contracts/openapi.json
 npm run build      # type check + production build
 ```
 
