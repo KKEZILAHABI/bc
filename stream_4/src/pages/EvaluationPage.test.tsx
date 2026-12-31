@@ -23,4 +23,13 @@ describe('EvaluationPage', () => {
     expect(screen.getByText('Under evaluation')).toBeInTheDocument();
     expect(await screen.findByRole('table', { name: 'Newest first' })).toBeInTheDocument();
   });
+
+  it('explains the metrics in plain words, with a one-line summary', async () => {
+    renderWithQuery(<EvaluationPage />);
+    expect(await screen.findByText('Alerts that spiked')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: '12 months to Jun 2026' })).toBeInTheDocument();
+    expect(screen.getByText(/of the judged alerts\s+spiked/)).toHaveTextContent(
+      'Over the 12 months to Jun 2026, 31% of the judged alerts spiked, against 28% for a market picked at random. The model beat the 3-month rule by 4.2 pts.',
+    );
+  });
 });

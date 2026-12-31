@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useDataHealth } from './api/client';
+import { useAlerts, useDataHealth } from './api/client';
 import { StatusBar } from './components/StatusBar';
 import { AlertsPage } from './pages/AlertsPage';
 import { PastAlertsPage } from './pages/PastAlertsPage';
@@ -22,12 +22,18 @@ export default function App() {
   const [month, setMonth] = useState<string | undefined>(undefined); // undefined = newest scored month
   const [marketId, setMarketId] = useState<number | null>(null);
   const health = useDataHealth();
+  const shown = useAlerts(month).data?.month ?? month;
 
   // Months with at least one price, newest first. A month may still be unscored (API 404 month_not_scored).
   const months = useMemo(
     () => (health.data?.months ?? []).filter((m) => m.markets_reporting > 0).map((m) => m.month).reverse(),
     [health.data],
   );
+
+  // months is newest first, so "older" is the next index.
+  const i = shown ? months.indexOf(shown) : -1;
+  const older = i >= 0 ? months[i + 1] : undefined;
+  const newer = i > 0 ? months[i - 1] : undefined;
 
   const openMarket = (id: number) => {
     setMarketId(id);
@@ -42,17 +48,25 @@ export default function App() {
           <p className="subtitle">Kenyan wholesale maize markets most at risk of a 15% price rise within 3 months</p>
         </div>
         {tab === 'alerts' && (
-          <label className="month-picker">
-            Month
-            <select value={month ?? ''} onChange={(e) => setMonth(e.target.value || undefined)}>
-              <option value="">Newest scored month</option>
-              {months.map((m) => (
-                <option key={m} value={m}>
-                  {formatMonth(m)}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="month-nav">
+            <button className="step" onClick={() => older && setMonth(older)} disabled={!older} aria-label="Previous month">
+              ‹
+            </button>
+            <label className="month-picker">
+              <span className="sr-only">Month</span>
+              <select aria-label="Month" value={month ?? ''} onChange={(e) => setMonth(e.target.value || undefined)}>
+                <option value="">Newest scored month</option>
+                {months.map((m) => (
+                  <option key={m} value={m}>
+                    {formatMonth(m)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button className="step" onClick={() => newer && setMonth(newer)} disabled={!newer} aria-label="Next month">
+              ›
+            </button>
+          </div>
         )}
       </header>
 

@@ -60,7 +60,8 @@ function Body({ data, onOpenMarket }: { data: NonNullable<ReturnType<typeof useA
         </Notice>
       )}
 
-      <table className="table">
+      <div className="table-wrap">
+          <table className="table">
         <caption>Alerts, newest month first</caption>
         <thead>
           <tr>
@@ -95,6 +96,7 @@ function Body({ data, onOpenMarket }: { data: NonNullable<ReturnType<typeof useA
           ))}
         </tbody>
       </table>
+          </div>
     </>
   );
 }

@@ -1,11 +1,14 @@
+import { useState } from 'react';
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useDataHealth, usePipelineRuns } from '../api/client';
+import { lastMonths, RangeToggle, type Range } from '../components/RangeToggle';
 import { ErrorBox, Loading } from '../components/Status';
 import { formatDateTime, formatMonth, formatPct } from '../lib/format';
 
 export function DataHealthPage() {
   const dh = useDataHealth();
   const runs = usePipelineRuns();
+  const [range, setRange] = useState<Range>('3y');
   const recent = dh.data ? [...dh.data.months].reverse().slice(0, 24) : [];
   return (
     <div className="page">
@@ -16,9 +19,12 @@ export function DataHealthPage() {
         {dh.data && dh.data.months.length > 0 && (
           <>
             <figure className="chart">
-              <figcaption>Markets reporting, scored by the rule (fallback) and not scored</figcaption>
+              <div className="chart-head">
+                <figcaption>Markets reporting, scored by the rule (fallback) and not scored</figcaption>
+                <RangeToggle value={range} onChange={setRange} />
+              </div>
               <ResponsiveContainer width="100%" height={260}>
-                <LineChart data={dh.data.months.map((m) => ({ ...m, label: formatMonth(m.month) }))} margin={{ top: 8, right: 16, bottom: 8, left: 0 }}>
+                <LineChart data={lastMonths(dh.data.months, range).map((m) => ({ ...m, label: formatMonth(m.month) }))} margin={{ top: 8, right: 16, bottom: 8, left: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} />
                   <XAxis dataKey="label" tick={{ fontSize: 11 }} interval="preserveStartEnd" minTickGap={40} />
                   <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
@@ -30,6 +36,7 @@ export function DataHealthPage() {
                 </LineChart>
               </ResponsiveContainer>
             </figure>
+            <div className="table-wrap">
             <table className="table">
               <caption>Last 24 months, newest first</caption>
               <thead>
@@ -57,6 +64,7 @@ export function DataHealthPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           </>
         )}
       </section>
@@ -66,7 +74,8 @@ export function DataHealthPage() {
         {runs.isLoading && <Loading what="pipeline runs" />}
         {runs.error && <ErrorBox error={runs.error} what="pipeline runs" />}
         {runs.data && (
-          <table className="table">
+          <div className="table-wrap">
+            <table className="table">
             <caption>Newest first</caption>
             <thead>
               <tr>
@@ -95,6 +104,7 @@ export function DataHealthPage() {
               ))}
             </tbody>
           </table>
+            </div>
         )}
       </section>
     </div>
